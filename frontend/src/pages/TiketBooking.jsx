@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { io } from "socket.io-client";
 import LegendItems from "../components/LegendItems";
 import PaymentPopup from "../components/PaymentPopup";
-import Seat from "../components/Seat";
+import SeatRealtime from "../components/SeatRealtime";
 import {
   generateShowtimes,
   getShowtimeSeats,
@@ -125,8 +126,83 @@ export default function TicketBooking() {
   const [selectedShowtimeId, setSelectedShowtimeId] = useState("");
   const [selectedSeat, setSelectedSeat] = useState([]);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [heldSeats, setHeldSeats] = useState(new Map());
   const showtimeCacheRef = useRef(new Map());
   const generatedMoviesRef = useRef(new Set());
+  const socketRef = useRef(null);
+
+  // We need to parse user from local storage to get their ID, assuming standard JWT/user storage
+  const currentUser = useMemo(() => {
+    try {
+      const userStr = localStorage.getItem("user") || localStorage.getItem("userInfo");
+      return userStr ? JSON.parse(userStr) : { _id: "guest_" + Math.random().toString(36).substr(2, 9) };
+    } catch (e) {
+      return { _id: "guest_" + Math.random().toString(36).substr(2, 9) };
+    }
+  }, []);
+
+  useEffect(() => {
+    // Initialize socket
+    socketRef.current = io(import.meta.env.VITE_SOCKET_URL || window.location.origin);
+
+    socketRef.current.on("connect", () => {
+      console.log("Socket connected:", socketRef.current.id);
+    });
+
+    socketRef.current.on("seat:initial_held", (seats) => {
+      setHeldSeats((prev) => {
+        const newMap = new Map(prev);
+        seats.forEach(seat => {
+          newMap.set(seat.seatCode, { userId: seat.userId, expiresAt: seat.expiresAt });
+        });
+        return newMap;
+      });
+    });
+
+    socketRef.current.on("seat:held", ({ seatCode, userId, expiresAt, showtimeId }) => {
+      if (showtimeId === selectedShowtimeId) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          newMap.set(seatCode, { userId, expiresAt });
+          return newMap;
+        });
+      }
+    });
+
+    socketRef.current.on("seat:released", ({ seatCode, showtimeId }) => {
+      if (showtimeId === selectedShowtimeId) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          newMap.delete(seatCode);
+          return newMap;
+        });
+      }
+    });
+
+    socketRef.current.on("seat:sold", ({ seats, showtimeId }) => {
+      if (showtimeId === selectedShowtimeId) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          seats.forEach(seatCode => newMap.delete(seatCode));
+          return newMap;
+        });
+
+        setShowtimeSeats(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            soldSeats: [...new Set([...(prev.soldSeats || []), ...seats])]
+          };
+        });
+      }
+    });
+
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, [selectedShowtimeId]);
 
   useEffect(() => {
     let ignore = false;
@@ -281,10 +357,18 @@ export default function TicketBooking() {
     setSelectedSeat([]);
     setShowtimeSeats(null);
     setSeatError("");
+    setHeldSeats(new Map());
 
     if (!selectedShowtimeId) {
       setIsLoadingSeats(false);
       return undefined;
+    }
+
+    if (socketRef.current) {
+      socketRef.current.emit("join:showtime", {
+        showtimeId: selectedShowtimeId,
+        userId: currentUser._id
+      });
     }
 
     const controller = new AbortController();
@@ -435,11 +519,10 @@ export default function TicketBooking() {
                         <button
                           key={option.dateKey}
                           onClick={() => setSelectedDate(option.dateKey)}
-                          className={`min-w-[120px] rounded-xl border px-4 py-3 text-left transition ${
-                            active
+                          className={`min-w-[120px] rounded-xl border px-4 py-3 text-left transition ${active
                               ? "border-yellow-400 bg-yellow-400 text-black"
                               : "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                          }`}
+                            }`}
                         >
                           <span className="block text-xs font-semibold uppercase opacity-70">
                             {option.isToday ? "Hôm nay" : "Ngày"}
@@ -479,13 +562,12 @@ export default function TicketBooking() {
                               key={showtime.id}
                               disabled={disabled}
                               onClick={() => setSelectedShowtimeId(showtime.id)}
-                              className={`rounded-xl border p-4 text-left transition ${
-                                active
+                              className={`rounded-xl border p-4 text-left transition ${active
                                   ? "border-yellow-400 bg-yellow-400 text-black"
                                   : disabled
                                     ? "cursor-not-allowed border-white/10 bg-gray-600/20 text-white/35"
                                     : "border-white/10 bg-white/5 text-white hover:border-yellow-400/60 hover:bg-white/10"
-                              }`}
+                                }`}
                             >
                               <span className="block text-xl font-bold">
                                 {showtime.startTimeLabel}-
@@ -533,10 +615,30 @@ export default function TicketBooking() {
                   </div>
                 ) : activeSeatData ? (
                   <>
-                    <Seat
+                    <SeatRealtime
                       setSelectedSeat={setSelectedSeat}
                       selectedSeat={selectedSeat}
                       cinemaData={activeSeatData}
+                      heldSeats={heldSeats}
+                      currentUserId={currentUser._id}
+                      onSeatHold={(seatCode) => {
+                        if (socketRef.current) {
+                          socketRef.current.emit("seat:hold", {
+                            showtimeId: selectedShowtimeId,
+                            seatCode,
+                            userId: currentUser._id
+                          });
+                        }
+                      }}
+                      onSeatUnhold={(seatCode) => {
+                        if (socketRef.current) {
+                          socketRef.current.emit("seat:unhold", {
+                            showtimeId: selectedShowtimeId,
+                            seatCode,
+                            userId: currentUser._id
+                          });
+                        }
+                      }}
                     />
                     <div>
                       <LegendItems
@@ -562,6 +664,11 @@ export default function TicketBooking() {
                       <LegendItems
                         color="bg-pink-500"
                         label="Sweet box"
+                        border={false}
+                      />
+                      <LegendItems
+                        color="bg-yellow-400"
+                        label="Đang được giữ"
                         border={false}
                       />
                     </div>
@@ -645,11 +752,10 @@ export default function TicketBooking() {
                 <button
                   disabled={!canOpenPayment}
                   onClick={() => setIsPopupOpen(true)}
-                  className={`rounded-xl px-6 py-3 font-semibold transition ${
-                    canOpenPayment
+                  className={`rounded-xl px-6 py-3 font-semibold transition ${canOpenPayment
                       ? "bg-white text-[#4F46E5] hover:scale-105 hover:shadow-lg"
                       : "cursor-not-allowed bg-gray-500/40 text-white/45"
-                  }`}
+                    }`}
                 >
                   Thanh toán
                 </button>
