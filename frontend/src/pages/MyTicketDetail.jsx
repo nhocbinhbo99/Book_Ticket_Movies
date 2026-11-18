@@ -23,20 +23,33 @@ export default function MyTicketDetail() {
     totalPrice = 0,
     paymentMethod,
     orderCode,
+    ticketQrDataUrl,
   } = ticket;
 
-  const [qrCode, setQrCode] = useState(null);
-  const [qrLoading, setQrLoading] = useState(true);
+  const [qrCode, setQrCode] = useState(ticketQrDataUrl || null);
+  const [qrLoading, setQrLoading] = useState(!ticketQrDataUrl);
   const [qrError, setQrError] = useState("");
 
   useEffect(() => {
-    if (!orderCode) return;
+    if (ticketQrDataUrl) {
+      setQrCode(ticketQrDataUrl);
+      setQrLoading(false);
+      return;
+    }
+    if (!orderCode) {
+      setQrLoading(false);
+      return;
+    }
 
     const fetchQR = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const API_BASE = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "").replace(/\/$/, "") || "/api";
-        const res = await fetch(`${API_BASE}/bookings/${orderCode}/qr`, {
+        const token = localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+        const apiUrl =
+          (import.meta.env.VITE_API_URL || "").replace(/\/$/, "") ||
+          ((import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")
+            ? `${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api`
+            : "/api");
+        const res = await fetch(`${apiUrl}/bookings/${orderCode}/qr`, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -47,7 +60,7 @@ export default function MyTicketDetail() {
         } else {
           setQrError("Không thể tải mã QR");
         }
-      } catch (err) {
+      } catch {
         setQrError("Không thể tải mã QR");
       } finally {
         setQrLoading(false);
@@ -55,12 +68,13 @@ export default function MyTicketDetail() {
     };
 
     fetchQR();
-  }, [orderCode]);
+  }, [orderCode, ticketQrDataUrl]);
 
   const paymentMethodLabel = {
+    vietqr: "VietQR (Chuyển khoản 24/7)",
     momo: "MoMo",
-    zalopay: "ZaloPay",
-    visa: "Visa / MasterCard",
+    zalopay: "Ví điện tử (Demo)",
+    visa: "Thẻ quốc tế (Demo)",
   };
   const displaySeatDetails =
     seatDetails.length > 0

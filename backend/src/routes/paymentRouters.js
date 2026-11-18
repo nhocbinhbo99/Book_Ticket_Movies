@@ -1,7 +1,13 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { createMomoOrder, momoCallback, checkPaymentStatus } from "../controllers/paymentControllers.js";
-import { optionalAuth } from "../middleware/authMiddleware.js";
+import {
+  createMomoOrder,
+  momoCallback,
+  checkPaymentStatus,
+  createVietQROrder,
+  confirmVietQROrder,
+} from "../controllers/paymentControllers.js";
+import { optionalAuth, requireAuth } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -28,6 +34,10 @@ const callbackLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many callback requests." },
 });
+
+// VietQR payment routes (Napas 247 + backend reconciliation)
+router.post("/create-vietqr-order", createOrderLimiter, requireAuth, createVietQROrder);
+router.post("/confirm-vietqr/:orderCode", createOrderLimiter, requireAuth, confirmVietQROrder);
 
 // Create a MoMo payment order (user must be logged in for booking association)
 router.post("/create-momo-order", createOrderLimiter, optionalAuth, createMomoOrder);

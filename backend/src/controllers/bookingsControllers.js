@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import QRCode from "qrcode";
 import Booking from "../models/Booking.js";
 import Showtime from "../models/Showtime.js";
 import Ticket from "../models/Ticket.js";
@@ -105,6 +106,10 @@ function serializeBooking(booking) {
     totalAmount: booking.totalAmount,
     paymentMethod: booking.paymentMethod,
     status: booking.status,
+    paymentStatus: booking.paymentStatus || booking.status,
+    transactionId: booking.transactionId || "",
+    ticketQrDataUrl: booking.ticketQrDataUrl || "",
+    paidAt: booking.paidAt || null,
     customerName: booking.customerName,
     email: booking.email,
     phone: booking.phone,
@@ -213,6 +218,21 @@ export const createBooking = async (req, res) => {
     });
 
     booking.orderCode = buildOrderCode(booking._id);
+    booking.paymentStatus = "PAID";
+    booking.paidAt = new Date();
+    booking.ticketQrDataUrl = await QRCode.toDataURL(
+      JSON.stringify({
+        orderCode: booking.orderCode,
+        showtimeId: String(showtimeId),
+        movie: booking.movieTitle,
+        cinema: booking.cinemaName,
+        room: booking.roomName,
+        seats: selectedSeats,
+        amount: totalAmount,
+        verified: true,
+      }),
+      { width: 300, margin: 2, color: { dark: "#0D1017", light: "#FFFFFF" } },
+    );
     await booking.save();
 
     await Ticket.insertMany(
@@ -265,6 +285,9 @@ export const createBooking = async (req, res) => {
         totalAmount,
         paymentMethod: booking.paymentMethod,
         status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        ticketQrDataUrl: booking.ticketQrDataUrl,
+        paidAt: booking.paidAt,
         customerName: booking.customerName,
         email: booking.email,
         phone: booking.phone,

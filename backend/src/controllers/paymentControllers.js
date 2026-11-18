@@ -1,8 +1,26 @@
 import crypto from "crypto";
 import axios from "axios";
+import mongoose from "mongoose";
+import QRCode from "qrcode";
 import Booking from "../models/Booking.js";
+import Showtime from "../models/Showtime.js";
 import Ticket from "../models/Ticket.js";
+import {
+  getRoomLayoutForShowtime,
+  getSeatCodesForLayout,
+  getSeatPriceForCode,
+  getSeatTypeForCode,
+  getTicketSeatType,
+  serializeRoomLayoutForShowtime,
+} from "../services/roomLayoutService.js";
 // sendBookingConfirmationEmail removed
+
+const VIETQR_BANK_ID = process.env.VIETQR_BANK_ID || "MB";
+const VIETQR_BANK_NAME = process.env.VIETQR_BANK_NAME || "MB Bank (Quân Đội)";
+const VIETQR_ACCOUNT_NO = process.env.VIETQR_ACCOUNT_NO || "0901234567";
+const VIETQR_ACCOUNT_NAME = process.env.VIETQR_ACCOUNT_NAME || "TICKETFLIX CINEMA";
+const VIETQR_TEMPLATE = process.env.VIETQR_TEMPLATE || "compact2";
+const HOLD_DURATION_MS = 10 * 60 * 1000;
 
 const PARTNER_CODE = process.env.MOMO_PARTNER_CODE || "MOMO";
 const ACCESS_KEY = process.env.MOMO_ACCESS_KEY || "F8BBA842ECF85";
@@ -258,6 +276,310 @@ export const momoCallback = async (req, res) => {
   }
 };
 
+export const createVietQROrder = async (req, res) => {
+  try {
+    const currentUser = req.user || null;
+    if (!currentUser?._id) {
+      return res.status(401).json({ message: "Vui lòng đăng nhập để đặt vé." });
+    }
+
+    const {
+      showtimeId,
+      movieTitle,
+      selectedSeats: rawSelectedSeats = [],
+      seats: rawDetailedSeats = [],
+      paymentMethod,
+      customerName,
+      email,
+      phone,
+    } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(showtimeId)) {
+      return res.status(400).json({ message: "Suất chiếu không hợp lệ." });
+    }
+
+    const fromDetailed = Array.isArray(rawDetailedSeats)
+      ? rawDetailedSeats.map((s) => s?.seatCode || s?.code || s)
+      : [];
+    const fromSelected = Array.isArray(rawSelectedSeats) ? rawSelectedSeats : [];
+    const selectedSeats = Array.from(
+      new Set(
+        [...fromSelected, ...fromDetailed]
+          .map((code) => String(code || "").trim().toUpperCase())
+          .filter(Boolean),
+      ),
+    );
+
+    if (selectedSeats.length === 0) {
+      return res.status(400).json({ message: "Vui lòng chọn ít nhất một ghế." });
+    }
+
+    const showtime = await Showtime.findById(showtimeId)
+      .populate({ path: "cinemaId", select: "name address" })
+      .populate({
+        path: "roomId",
+        select: "name cinemaId seatTemplateId",
+        populate: [
+          { path: "cinemaId", select: "name address" },
+          { path: "seatTemplateId", select: "name seats" },
+        ],
+      });
+
+    if (!showtime) {
+      return res.status(404).json({ message: "Không tìm thấy suất chiếu." });
+    }
+
+    const layout = getRoomLayoutForShowtime(showtime);
+    if (!layout) {
+      return res.status(400).json({ message: "Không tìm thấy sơ đồ phòng chiếu." });
+    }
+
+    const validSeatCodes = new Set(getSeatCodesForLayout(layout));
+    const invalidSeats = selectedSeats.filter((code) => !validSeatCodes.has(code));
+    if (invalidSeats.length > 0) {
+      return res.status(400).json({ message: `Ghế không hợp lệ: ${invalidSeats.join(", ")}` });
+    }
+
+    const existingTickets = await Ticket.find({
+      showtimeId: showtime._id,
+      seatCode: { $in: selectedSeats },
+      status: { $in: ["HELD", "PAID"] },
+    })
+      .select("seatCode")
+      .lean();
+
+    if (existingTickets.length > 0) {
+      const soldSeats = existingTickets.map((t) => t.seatCode);
+      return res.status(409).json({
+        message: `Ghế đã được đặt: ${soldSeats.join(", ")}`,
+        soldSeats,
+      });
+    }
+
+    // Check if held by another user in Socket heldSeatsMap
+    const now = Date.now();
+    if (req.heldSeatsMap) {
+      const conflictSeats = [];
+      for (const seatCode of selectedSeats) {
+        const held = req.heldSeatsMap.get(`${String(showtime._id)}:${seatCode}`);
+        if (held && held.expiresAt > now && String(held.userId) !== String(currentUser._id)) {
+          conflictSeats.push(seatCode);
+        }
+      }
+      if (conflictSeats.length > 0) {
+        return res.status(409).json({
+          message: `Ghế đang được người khác giữ: ${conflictSeats.join(", ")}`,
+          soldSeats: conflictSeats,
+        });
+      }
+    }
+
+    const roomData = serializeRoomLayoutForShowtime(layout, showtime);
+    const authoritativeSeats = selectedSeats.map((seatCode) => {
+      const seatType = getSeatTypeForCode(seatCode, layout);
+      const price = getSeatPriceForCode(seatCode, layout, showtime);
+      return { seatCode, seatType, price };
+    });
+    const totalAmount = authoritativeSeats.reduce((sum, s) => sum + s.price, 0);
+
+    const orderCode = `TF${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+    const vietqrUrl = `https://img.vietqr.io/image/${VIETQR_BANK_ID}-${VIETQR_ACCOUNT_NO}-${VIETQR_TEMPLATE}.png?amount=${totalAmount}&addInfo=${encodeURIComponent(orderCode)}&accountName=${encodeURIComponent(VIETQR_ACCOUNT_NAME)}`;
+    const expiresAt = new Date(Date.now() + HOLD_DURATION_MS);
+
+    const booking = await Booking.create({
+      showtimeId: showtime._id,
+      userId: currentUser._id,
+      orderCode,
+      movieTitle: String(movieTitle || "").trim(),
+      cinemaId: String(showtime.cinemaId?._id || showtime.cinemaId || ""),
+      cinemaName: showtime.cinemaId?.name || roomData.cinemaName || "",
+      screenId: String(showtime.roomId?._id || showtime.roomId || ""),
+      roomName: showtime.roomId?.name || roomData.roomName || "",
+      selectedSeats,
+      seats: authoritativeSeats,
+      paymentMethod: paymentMethod || "vietqr",
+      customerName: String(customerName || currentUser.fullName || currentUser.email || "Khách hàng").trim(),
+      email: String(email || currentUser.email || "").trim(),
+      phone: String(phone || currentUser.phone || "").trim(),
+      status: "PENDING",
+      paymentStatus: "PENDING",
+      totalAmount,
+      vietqrUrl,
+      expiresAt,
+    });
+
+    return res.status(201).json({
+      success: true,
+      bookingId: String(booking._id),
+      orderCode,
+      vietqrUrl,
+      expiresAt,
+      totalAmount,
+      seats: authoritativeSeats,
+      bankInfo: {
+        bankId: VIETQR_BANK_ID,
+        bankName: VIETQR_BANK_NAME,
+        accountNo: VIETQR_ACCOUNT_NO,
+        accountName: VIETQR_ACCOUNT_NAME,
+      },
+    });
+  } catch (err) {
+    console.error("createVietQROrder error:", err.message || err);
+    return res.status(500).json({ message: "Không thể khởi tạo đơn thanh toán VietQR. Vui lòng thử lại." });
+  }
+};
+
+export const confirmVietQROrder = async (req, res) => {
+  try {
+    const currentUser = req.user || null;
+    if (!currentUser?._id) {
+      return res.status(401).json({ message: "Vui lòng đăng nhập để xác nhận thanh toán." });
+    }
+
+    const orderCode = sanitizeString(req.params.orderCode, 40);
+    if (!orderCode) {
+      return res.status(400).json({ message: "Mã đơn hàng không hợp lệ." });
+    }
+
+    const booking = await Booking.findOne({ orderCode });
+    if (!booking) {
+      return res.status(404).json({ message: "Không tìm thấy đơn đặt vé." });
+    }
+
+    if (booking.userId && String(booking.userId) !== String(currentUser._id)) {
+      return res.status(403).json({ message: "Bạn không có quyền xác nhận đơn hàng này." });
+    }
+
+    // Idempotent: already paid
+    if (booking.status === "PAID" && booking.paymentStatus === "PAID") {
+      return res.status(200).json({
+        success: true,
+        orderCode: booking.orderCode,
+        bookingId: String(booking._id),
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        transactionId: booking.transactionId,
+        totalAmount: booking.totalAmount,
+        movieTitle: booking.movieTitle,
+        cinemaName: booking.cinemaName,
+        roomName: booking.roomName,
+        selectedSeats: booking.selectedSeats,
+        seats: booking.seats,
+        ticketQrDataUrl: booking.ticketQrDataUrl,
+        paidAt: booking.paidAt,
+      });
+    }
+
+    if (booking.expiresAt && new Date(booking.expiresAt).getTime() < Date.now()) {
+      booking.status = "CANCELLED";
+      booking.paymentStatus = "FAILED";
+      await booking.save();
+      return res.status(410).json({ message: "Phiên giữ ghế (10 phút) đã hết hạn. Vui lòng chọn lại ghế." });
+    }
+
+    // Re-check seat availability before issuing tickets
+    const conflictingTickets = await Ticket.find({
+      showtimeId: booking.showtimeId,
+      seatCode: { $in: booking.selectedSeats },
+      status: { $in: ["HELD", "PAID"] },
+    })
+      .select("seatCode")
+      .lean();
+
+    if (conflictingTickets.length > 0) {
+      booking.status = "CANCELLED";
+      booking.paymentStatus = "FAILED";
+      await booking.save();
+      const soldSeats = conflictingTickets.map((t) => t.seatCode);
+      return res.status(409).json({
+        message: `Rất tiếc, ghế ${soldSeats.join(", ")} vừa được người khác đặt.`,
+        soldSeats,
+      });
+    }
+
+    const showtimeIdStr = String(booking.showtimeId);
+    const ticketPayload = JSON.stringify({
+      orderCode: booking.orderCode,
+      showtimeId: showtimeIdStr,
+      movie: booking.movieTitle,
+      cinema: booking.cinemaName,
+      room: booking.roomName,
+      seats: booking.selectedSeats,
+      amount: booking.totalAmount,
+      verified: true,
+    });
+    const ticketQrDataUrl = await QRCode.toDataURL(ticketPayload, {
+      width: 300,
+      margin: 2,
+      color: { dark: "#0D1017", light: "#FFFFFF" },
+    });
+
+    const existingTickets = await Ticket.find({ bookingId: booking._id }).lean();
+    if (existingTickets.length === 0) {
+      await Ticket.insertMany(
+        booking.seats.map((seat) => ({
+          showtimeId: booking.showtimeId,
+          bookingId: booking._id,
+          userId: booking.userId,
+          seatCode: seat.seatCode,
+          seatType: getTicketSeatType(seat.seatType),
+          price: seat.price,
+          status: "PAID",
+        })),
+        { ordered: false },
+      );
+    }
+
+    booking.status = "PAID";
+    booking.paymentStatus = "PAID";
+    booking.transactionId = `VQR-${booking.orderCode}`;
+    booking.paidAt = new Date();
+    booking.ticketQrDataUrl = ticketQrDataUrl;
+    await booking.save();
+
+    // Clear held seats in Socket map and notify room
+    if (req.heldSeatsMap) {
+      for (const seatCode of booking.selectedSeats) {
+        const key = `${showtimeIdStr}:${seatCode}`;
+        const held = req.heldSeatsMap.get(key);
+        if (held) {
+          clearTimeout(held.timer);
+          req.heldSeatsMap.delete(key);
+        }
+        if (req.userHeldSeats && booking.userId && req.userHeldSeats.has(String(booking.userId))) {
+          req.userHeldSeats.get(String(booking.userId)).delete(key);
+        }
+      }
+    }
+    if (req.io) {
+      req.io.to(showtimeIdStr).emit("seat:sold", {
+        seats: booking.selectedSeats,
+        showtimeId: showtimeIdStr,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      orderCode: booking.orderCode,
+      bookingId: String(booking._id),
+      status: booking.status,
+      paymentStatus: booking.paymentStatus,
+      transactionId: booking.transactionId,
+      totalAmount: booking.totalAmount,
+      movieTitle: booking.movieTitle,
+      cinemaName: booking.cinemaName,
+      roomName: booking.roomName,
+      selectedSeats: booking.selectedSeats,
+      seats: booking.seats,
+      ticketQrDataUrl,
+      paidAt: booking.paidAt,
+    });
+  } catch (err) {
+    console.error("confirmVietQROrder error:", err.message || err);
+    return res.status(500).json({ message: "Không thể xác nhận thanh toán. Vui lòng thử lại." });
+  }
+};
+
 export const checkPaymentStatus = async (req, res) => {
   try {
     const safeOrderId = sanitizeString(req.params.orderId);
@@ -266,12 +588,13 @@ export const checkPaymentStatus = async (req, res) => {
       return res.status(400).json({ message: "Invalid order id." });
     }
 
-    const booking = await Booking.findOne({ momoOrderId: safeOrderId }).lean();
+    const booking = await Booking.findOne({
+      $or: [{ orderCode: safeOrderId }, { momoOrderId: safeOrderId }],
+    }).lean();
 
     if (!booking) {
       return res.status(404).json({ message: "Order not found." });
     }
-
 
     return res.json({
       orderId: safeOrderId,
@@ -282,7 +605,12 @@ export const checkPaymentStatus = async (req, res) => {
       transactionId: booking.transactionId,
       totalAmount: booking.totalAmount,
       movieTitle: booking.movieTitle,
+      cinemaName: booking.cinemaName,
+      roomName: booking.roomName,
       selectedSeats: booking.selectedSeats,
+      seats: booking.seats,
+      ticketQrDataUrl: booking.ticketQrDataUrl || "",
+      paidAt: booking.paidAt || null,
     });
   } catch (err) {
     console.error("checkPaymentStatus error:", err.message || err);

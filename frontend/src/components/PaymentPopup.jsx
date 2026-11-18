@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { QrCode, CreditCard, Wallet, X } from "lucide-react";
 
 export default function PaymentPopup({
   isOpen,
@@ -11,7 +12,7 @@ export default function PaymentPopup({
   selectedSeats = [],
   totalPrice = 0,
 }) {
-  const [selectedMethod, setSelectedMethod] = useState("momo");
+  const [selectedMethod, setSelectedMethod] = useState("vietqr");
 
   useEffect(() => {
     if (isOpen) {
@@ -29,44 +30,51 @@ export default function PaymentPopup({
 
   const paymentMethods = [
     {
-      id: "momo",
-      name: "MoMo",
-      desc: "Thanh toán nhanh bằng ví MoMo",
-      icon: "💜",
+      id: "vietqr",
+      name: "VietQR (Chuyển khoản 24/7)",
+      desc: "Quét mã QR ngân hàng, xuất vé điện tử ngay",
+      Icon: QrCode,
     },
     {
       id: "zalopay",
-      name: "ZaloPay",
-      desc: "Thanh toán qua ví ZaloPay",
-      icon: "💙",
+      name: "Ví điện tử (Demo)",
+      desc: "Mô phỏng thanh toán nhanh qua ví",
+      Icon: Wallet,
     },
     {
       id: "visa",
-      name: "Visa / MasterCard",
-      desc: "Thanh toán bằng thẻ quốc tế",
-      icon: "💳",
+      name: "Thẻ quốc tế (Demo)",
+      desc: "Mô phỏng thanh toán Visa / MasterCard",
+      Icon: CreditCard,
     },
   ];
 
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 px-4 py-4 backdrop-blur-sm">
       <div
-        className="w-full max-w-2xl translate-y-0 scale-100 overflow-hidden rounded-3xl border border-white/10 bg-[#131726] text-white opacity-100 shadow-[0_20px_80px_rgba(0,0,0,0.45)] transition-all duration-300"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-popup-title"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#2B3444] bg-[#171D29] text-white shadow-2xl"
       >
         {/* Header */}
-        <div className="relative border-b border-white/10 bg-gradient-to-r from-[#1d2440] via-[#1b1f35] to-[#111827] px-6 py-5">
+        <div className="relative border-b border-[#2B3444] bg-[#0D1017]/60 px-6 py-5">
           <button
+            type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg text-white transition hover:bg-red-500"
+            aria-label="Đóng hộp thoại thanh toán"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-red-500"
           >
-            ✕
+            <X className="h-5 w-5" />
           </button>
 
-          <p className="text-sm uppercase tracking-[0.3em] text-white/50">
-            Payment
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+            Thanh toán
           </p>
-          <h2 className="mt-1 text-3xl font-bold">Xác nhận thanh toán</h2>
-          <p className="mt-2 text-sm text-white/60">
+          <h2 id="payment-popup-title" className="mt-1 text-2xl font-bold sm:text-3xl">
+            Xác nhận đặt vé
+          </h2>
+          <p className="mt-1.5 text-sm text-white/65">
             Kiểm tra thông tin vé và chọn phương thức thanh toán
           </p>
         </div>
@@ -146,36 +154,38 @@ export default function PaymentPopup({
               <div className="space-y-3">
                 {paymentMethods.map((method) => {
                   const active = selectedMethod === method.id;
+                  const IconComponent = method.Icon;
 
                   return (
                     <button
+                      type="button"
                       key={method.id}
                       onClick={() => setSelectedMethod(method.id)}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         active
-                          ? "border-[#6366F1] bg-[#6366F1]/15 shadow-[0_0_0_1px_rgba(99,102,241,0.3)]"
-                          : "border-white/10 bg-white/5 hover:bg-white/10"
+                          ? "border-[#F6C453] bg-[#F6C453]/10"
+                          : "border-[#2B3444] bg-white/5 hover:bg-white/10"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-2xl">
-                            {method.icon}
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#F6C453]">
+                            <IconComponent className="h-5 w-5" />
                           </div>
                           <div>
                             <p className="font-semibold text-white">
                               {method.name}
                             </p>
-                            <p className="text-sm text-white/55">
+                            <p className="text-xs text-white/60 sm:text-sm">
                               {method.desc}
                             </p>
                           </div>
                         </div>
 
                         <div
-                          className={`h-5 w-5 rounded-full border-2 ${
+                          className={`h-5 w-5 shrink-0 rounded-full border-2 ${
                             active
-                              ? "border-[#818CF8] bg-[#818CF8]"
+                              ? "border-[#F6C453] bg-[#F6C453]"
                               : "border-white/30"
                           }`}
                         />
@@ -205,6 +215,7 @@ export default function PaymentPopup({
           </button>
 
           <button
+            type="button"
             disabled={selectedSeats.length === 0}
             onClick={() =>
               onConfirm({
@@ -213,11 +224,11 @@ export default function PaymentPopup({
             }
             className={`flex-1 rounded-2xl px-5 py-3 font-semibold transition ${
               selectedSeats.length === 0
-                ? "cursor-not-allowed bg-gray-500/40 text-white/50"
-                : "bg-white text-[#4F46E5] hover:scale-[1.02] hover:shadow-xl"
+                ? "cursor-not-allowed bg-white/10 text-white/40"
+                : "bg-[#F6C453] text-[#0D1017] hover:bg-[#f7cf6e]"
             }`}
           >
-            Xác nhận thanh toán
+            Tiếp tục thanh toán
           </button>
         </div>
       </div>
