@@ -1,7 +1,6 @@
 import { useState } from "react";
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from "motion/react";
-import { useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import { loginUser, signupUser, googleAuthApi, forgotPasswordApi, resetPasswordApi } from "../services/auth";
@@ -23,7 +22,6 @@ const EyeOffIcon = () => (
 );
 
 function Account() {
-  const navigate = useNavigate();
   const auth = useAuth();
 
   const [mode, setMode] = useState("login");
@@ -194,49 +192,43 @@ function Account() {
 
 
   return (
-    <div className="bg-[#071226] text-white">
+    <div className="min-h-screen bg-[#0D1017] text-white">
       <main className="w-full">
-        <section className="w-full max-w-[1400px] mx-auto px-4 md:px-6 pt-24 md:pt-28 pb-4">
-          <div className="relative overflow-hidden rounded-2xl border border-yellow-500/30 bg-gradient-to-br from-[#0b1630] via-[#0f1f4b] to-[#12305d] shadow-2xl">
-            {/* background glow */}
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.18),transparent_30%)]" />
+        <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-24 md:px-6 md:pt-28">
+          <div className="relative overflow-hidden rounded-3xl border border-[#2B3444] bg-[#171D29] shadow-2xl">
             <div className="grid grid-cols-1 lg:grid-cols-2">
 
               {/* ───── LEFT — Billboard (below form on mobile) ───── */}
-              <motion.div layout className="relative order-2 min-h-[220px] lg:order-1 lg:min-h-[620px]">
+              <motion.div layout className="relative order-2 min-h-[220px] lg:order-1 lg:min-h-[600px]">
                 <img
                   src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80"
-                  alt="cinema"
+                  alt="Không gian rạp chiếu phim TicketFlix"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#09101f]/90 via-[#0b1f52]/70 to-[#0c2f66]/40" />
-                <div className="absolute inset-0 bg-black/35" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0D1017]/95 via-[#0D1017]/75 to-[#0D1017]/40" />
 
-                <div className="relative z-10 flex h-full items-center px-8 md:px-12">
+                <div className="relative z-10 flex h-full items-center p-7 md:p-10">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={mode}
-                      initial={{ opacity: 0, y: 18 }}
+                      initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -18 }}
-                      transition={{ duration: 0.35 }}
-                      className="max-w-xl"
+                      exit={{ opacity: 0, y: -14 }}
+                      transition={{ duration: 0.3 }}
+                      className="max-w-lg"
                     >
-                      <p className="mb-3 text-sm uppercase tracking-[0.25em] text-yellow-300/80">
-                        TicketFlix
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                        TicketFlix Cinema
                       </p>
-                      <h1 className="text-4xl md:text-5xl font-extrabold leading-tight text-yellow-300 drop-shadow-lg">
-                        {isLogin ? "Chào Mừng Trở Lại!" : isForgot ? "Khôi Phục Mật Khẩu" : "Sẵn Sàng Cho Suất Chiếu Tiếp Theo?"}
+                      <h1 className="text-2xl font-bold leading-tight text-white md:text-4xl">
+                        {isLogin ? "Đặt vé trực tuyến & giữ ghế theo thời gian thực" : isForgot ? "Khôi phục quyền truy cập tài khoản" : "Tạo tài khoản đặt vé TicketFlix"}
                       </h1>
-                      <p className="mt-6 text-lg md:text-xl leading-8 text-yellow-100/90">
+                      <p className="mt-4 text-sm leading-6 text-white/75 md:text-base">
                         {isLogin
-                          ? "Đăng nhập để đặt vé nhanh hơn, theo dõi lịch chiếu và lưu thông tin tài khoản của bạn."
+                          ? "Đăng nhập để chọn ghế trực tiếp trên sơ đồ phòng chiếu, thanh toán qua VietQR và lưu mã QR vé điện tử."
                           : isForgot
-                          ? "Chúng tôi sẽ giúp bạn khôi phục lại quyền truy cập vào tài khoản."
-                          : "Tạo tài khoản để khám phá thế giới điện ảnh và nhận trải nghiệm đặt vé tiện lợi hơn."}
-                      </p>
-                      <p className="mt-3 text-lg md:text-xl leading-8 text-yellow-100/90">
-                        Hàng ngàn bộ phim chất lượng cao đang chờ đón bạn!
+                          ? "Nhập email đăng ký để nhận mã xác thực OTP và đặt lại mật khẩu mới."
+                          : "Quản lý lịch sử đặt vé, lưu danh sách phim yêu thích và nhận vé điện tử QR ngay sau khi thanh toán."}
                       </p>
                     </motion.div>
                   </AnimatePresence>
@@ -244,16 +236,17 @@ function Account() {
               </motion.div>
 
               {/* ───── RIGHT — Form (first on mobile) ───── */}
-              <div className="order-1 flex items-center justify-center bg-gradient-to-b from-[#17306b]/80 to-[#244d68]/80 px-5 py-8 md:px-8 lg:order-2 lg:px-10">
+              <div className="order-1 flex items-center justify-center bg-[#171D29] px-5 py-8 md:px-8 lg:order-2 lg:px-10">
                 <motion.div
                   layout
-                  className="w-full max-w-md rounded-[28px] border border-yellow-500/60 bg-white/10 px-6 py-8 shadow-[0_0_40px_rgba(0,0,0,0.25)] backdrop-blur-md md:px-8"
+                  className="w-full max-w-md rounded-3xl border border-[#2B3444] bg-[#0D1017]/80 px-6 py-8 shadow-xl md:px-8"
                 >
                   {/* Tabs */}
                   {!isForgot && (
-                    <div className="mb-6 flex rounded-full bg-white/10 p-1">
+                    <div className="mb-6 flex rounded-full border border-[#2B3444] bg-[#171D29] p-1">
                       {["login", "signup"].map((item) => (
                         <button
+                          type="button"
                           key={item}
                           onClick={() => switchMode(item)}
                           className="relative flex-1 rounded-full px-4 py-2 text-sm font-semibold"
@@ -261,11 +254,11 @@ function Account() {
                           {mode === item && (
                             <motion.div
                               layoutId="auth-tab"
-                              className="absolute inset-0 rounded-full bg-indigo-600"
+                              className="absolute inset-0 rounded-full bg-[#F6C453]"
                               transition={{ type: "spring", stiffness: 380, damping: 30 }}
                             />
                           )}
-                          <span className="relative z-10">
+                          <span className={`relative z-10 ${mode === item ? "text-[#0D1017]" : "text-white/80"}`}>
                             {item === "login" ? "Đăng nhập" : "Đăng ký"}
                           </span>
                         </button>
@@ -276,44 +269,41 @@ function Account() {
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={mode}
-                      initial={{ opacity: 0, x: isLogin ? 24 : -24 }}
+                      initial={{ opacity: 0, x: isLogin ? 20 : -20 }}
                       animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: isLogin ? -24 : 24 }}
-                      transition={{ duration: 0.3 }}
+                      exit={{ opacity: 0, x: isLogin ? -20 : 20 }}
+                      transition={{ duration: 0.25 }}
                     >
-                      <h2 className="text-center text-4xl font-extrabold text-white">
-                        {isLogin ? "Đăng Nhập" : isForgot ? "Quên Mật Khẩu" : "Đăng Ký"}
+                      <h2 className="text-center text-2xl font-bold text-white sm:text-3xl">
+                        {isLogin ? "Đăng nhập" : isForgot ? "Quên mật khẩu" : "Đăng ký tài khoản"}
                       </h2>
-                      <p className="mt-2 text-center text-sm text-white/80">
+                      <p className="mt-2 text-center text-xs text-white/65 sm:text-sm">
                         {isLogin
-                          ? "Đăng nhập để tiếp tục đặt vé và theo dõi lịch chiếu"
+                          ? "Đăng nhập để tiếp tục đặt vé và xem lịch chiếu"
                           : isForgot
                           ? (forgotStep === 1 ? "Nhập email của bạn để nhận mã khôi phục" : "Nhập mã OTP và mật khẩu mới của bạn")
-                          : "Tạo tài khoản mới để bắt đầu"}
+                          : "Điền thông tin bên dưới để tạo tài khoản mới"}
                       </p>
-                      <div className="mt-4 flex justify-center">
-                        <div className="h-1 w-20 rounded-full bg-yellow-400" />
-                      </div>
 
                       {/* Error message */}
                       {error && (
                         <motion.div
                           initial={{ opacity: 0, y: -6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="mt-4 rounded-xl border border-red-500/40 bg-red-500/20 px-4 py-3 text-sm text-red-300"
+                          className="mt-4 rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-3 text-sm text-red-200"
                         >
-                          ⚠️ {error}
+                          {error}
                         </motion.div>
                       )}
 
-                      {/* Success message — hiện sau đăng ký thành công */}
+                      {/* Success message */}
                       {successMsg && (
                         <motion.div
                           initial={{ opacity: 0, y: -6 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="mt-4 rounded-xl border border-green-500/40 bg-green-500/15 px-4 py-3 text-sm text-green-300"
+                          className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-sm text-emerald-200"
                         >
-                          ✅ {successMsg}
+                          {successMsg}
                         </motion.div>
                       )}
 
@@ -358,7 +348,7 @@ function Account() {
                           <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full rounded-xl bg-indigo-700 py-3 font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F6C453] py-3 font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e] disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {isLoading ? (
                               <>
@@ -497,15 +487,15 @@ function Account() {
                         <button
                           type="submit"
                           disabled={isLoading}
-                          className="w-full rounded-xl bg-indigo-700 py-3 font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F6C453] py-3 font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {isLoading ? (
                             <>
-                              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                              <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0D1017] border-t-transparent" />
                               Đang xử lý...
                             </>
                           ) : (
-                            isLogin ? "Đăng Nhập" : "Tạo Tài Khoản"
+                            isLogin ? "Đăng nhập" : "Tạo tài khoản"
                           )}
                         </button>
 

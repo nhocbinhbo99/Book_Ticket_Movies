@@ -1,113 +1,138 @@
 import { useState, useRef, useEffect } from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  Calendar,
+  Camera,
+  Film,
+  Heart,
+  Home,
+  KeyRound,
+  LogOut,
+  Mail,
+  Pencil,
+  Phone,
+  Ticket,
+  User,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { updateProfileApi } from "../services/auth";
 import { getMyBookings } from "../services/bookings";
 import { getFavorites } from "../services/favorites";
 
-// ── Variants ─────────────────────────────────────────────
 const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 20 },
   show: (i) => ({
-    opacity: 1, y: 0,
-    transition: { duration: 0.45, delay: i * 0.07, ease: "easeOut" },
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, delay: i * 0.05, ease: "easeOut" },
   }),
 };
 
-// ── Avatar component ──────────────────────────────────────
 function AvatarCircle({ user, size = 96, onClick, uploading }) {
   const initials = user?.fullName
-    ? user.fullName.split(" ").map((w) => w[0]).slice(-2).join("").toUpperCase()
-    : "?";
+    ? user.fullName
+        .split(" ")
+        .map((w) => w[0])
+        .slice(-2)
+        .join("")
+        .toUpperCase()
+    : "U";
 
   return (
-    <div
-      className="relative flex-shrink-0 cursor-pointer group"
+    <button
+      type="button"
+      className="group relative shrink-0 cursor-pointer rounded-full focus:outline-none"
       onClick={onClick}
       title="Nhấn để đổi ảnh đại diện"
       style={{ width: size, height: size }}
     >
-      {/* Avatar */}
       {user?.avatar ? (
         <img
           src={user.avatar}
           alt={user.fullName}
-          className="rounded-full object-cover ring-4 ring-yellow-400/60 shadow-xl w-full h-full"
+          className="h-full w-full rounded-full object-cover ring-2 ring-[#F6C453]/60"
         />
       ) : (
         <div
-          className="rounded-full ring-4 ring-yellow-400/60 shadow-xl flex items-center
-                     justify-center bg-gradient-to-br from-indigo-600 to-purple-700
-                     text-white font-bold w-full h-full"
-          style={{ fontSize: size * 0.36 }}
+          className="flex h-full w-full items-center justify-center rounded-full bg-[#0D1017] font-bold text-[#F6C453] ring-2 ring-[#F6C453]/60"
+          style={{ fontSize: size * 0.34 }}
         >
           {initials}
         </div>
       )}
 
-      {/* Overlay khi hover */}
-      <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100
-                      transition-opacity flex items-center justify-center">
+      <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
         {uploading ? (
-          <span className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#F6C453] border-t-transparent" />
         ) : (
-          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
+          <Camera className="h-5 w-5 text-white" />
         )}
       </div>
-
-      {/* Online dot */}
-      <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-green-400 border-2 border-[#0d1b3e]" />
-    </div>
+    </button>
   );
 }
 
-// ── Stat card ─────────────────────────────────────────────
-function StatCard({ icon, label, value, i }) {
+function StatCard(props) {
+  const { label, value, i } = props;
+  const Icon = props.Icon;
   return (
     <Motion.div
-      variants={fadeUp} custom={i} initial="hidden" animate="show"
-      className="flex flex-col items-center gap-1 rounded-2xl border border-white/10
-                 bg-white/5 px-6 py-5 hover:border-yellow-400/40 hover:bg-white/10
-                 transition-all duration-300"
+      variants={fadeUp}
+      custom={i}
+      initial="hidden"
+      animate="show"
+      className="flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5"
     >
-      <span className="text-3xl">{icon}</span>
-      <span className="text-2xl font-extrabold text-yellow-300">{value}</span>
-      <span className="text-xs text-gray-400 tracking-wide">{label}</span>
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F6C453]/15 text-[#F6C453]">
+        <Icon className="h-6 w-6" />
+      </div>
+      <div>
+        <p className="text-2xl font-bold text-white">{value}</p>
+        <p className="text-xs text-white/60">{label}</p>
+      </div>
     </Motion.div>
   );
 }
 
-// ── Editable info row ─────────────────────────────────────
-function InfoRow({ icon, label, value, editing, onChange, placeholder, readOnly }) {
+function InfoRow(props) {
+  const {
+    label,
+    value,
+    editing,
+    onChange,
+    placeholder,
+    readOnly,
+  } = props;
+  const Icon = props.Icon;
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/5
-                    px-5 py-4 hover:border-yellow-400/20 transition-colors">
-      <span className="text-xl w-7 text-center flex-shrink-0">{icon}</span>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-500 mb-0.5">{label}</p>
+    <div className="flex items-center gap-4 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-4 py-3.5 transition-colors hover:border-[#F6C453]/30">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-[#F6C453]">
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="mb-0.5 text-xs text-white/50">{label}</p>
         {editing && !readOnly ? (
           <input
             type="text"
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full bg-transparent text-sm text-white border-b border-yellow-400/50
-                       focus:outline-none focus:border-yellow-400 py-0.5 placeholder-gray-500
-                       transition-colors"
+            className="w-full border-b border-[#F6C453]/60 bg-transparent py-0.5 text-sm text-white placeholder-gray-500 focus:border-[#F6C453] focus:outline-none"
           />
         ) : (
-          <p className={`text-sm font-medium truncate ${value ? "text-white" : "text-gray-500 italic"}`}>
+          <p
+            className={`truncate text-sm font-medium ${
+              value ? "text-white" : "italic text-gray-500"
+            }`}
+          >
             {value || placeholder}
           </p>
         )}
       </div>
       {readOnly && (
-        <span className="text-xs bg-white/5 text-gray-500 px-2 py-0.5 rounded-full flex-shrink-0">
+        <span className="shrink-0 rounded-full border border-[#2B3444] bg-white/5 px-2.5 py-0.5 text-[11px] text-white/50">
           Cố định
         </span>
       )}
@@ -115,46 +140,41 @@ function InfoRow({ icon, label, value, editing, onChange, placeholder, readOnly 
   );
 }
 
-// ── Main ──────────────────────────────────────────────────
 export default function ProfilePage() {
   const { user, token, logout, updateUser } = useAuth();
   const navigate = useNavigate();
   const fileRef = useRef(null);
 
-  // Edit state
   const [editing, setEditing] = useState(false);
   const [editFullName, setEditFullName] = useState(user?.fullName || "");
-  const [editPhone, setEditPhone]       = useState(user?.phone    || "");
+  const [editPhone, setEditPhone] = useState(user?.phone || "");
 
-  // Upload state
-  const [uploading, setUploading]   = useState(false);
-  const [saving, setSaving]         = useState(false);
-  const [saveMsg, setSaveMsg]       = useState("");
-  const [saveErr, setSaveErr]       = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [saveErr, setSaveErr] = useState("");
 
-  // Bookings count state
   const [bookingsCount, setBookingsCount] = useState(0);
   const [favoritesCount, setFavoritesCount] = useState(0);
-
-  // Modal logout
   const [showLogout, setShowLogout] = useState(false);
 
-  // Fetch bookings and favorites on mount
   useEffect(() => {
     if (token) {
       getMyBookings(token)
         .then((data) => {
-          if (data && Array.isArray(data)) {
+          if (Array.isArray(data)) {
             setBookingsCount(data.length);
-          } else if (data && Array.isArray(data.bookings)) {
+          } else if (Array.isArray(data?.bookings)) {
             setBookingsCount(data.bookings.length);
           }
         })
-        .catch((err) => console.error("Failed to fetch bookings for profile:", err));
-        
+        .catch((err) =>
+          console.error("Failed to fetch bookings for profile:", err),
+        );
+
       getFavorites(token)
         .then((data) => {
-          if (data && data.favorites) {
+          if (data?.favorites) {
             setFavoritesCount(data.favorites.length);
           }
         })
@@ -163,37 +183,42 @@ export default function ProfilePage() {
   }, [token]);
 
   const joinedDate = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("vi-VN", { year: "numeric", month: "long" })
-    : "Mới tham gia";
+    ? new Date(user.createdAt).toLocaleDateString("vi-VN", {
+        year: "numeric",
+        month: "long",
+      })
+    : "Thành viên mới";
 
-  // ─── Upload avatar ─────────────────────────────────────
   const handleAvatarClick = () => fileRef.current?.click();
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setSaveErr("Chỉ chấp nhận file ảnh"); return; }
-    if (file.size > 3 * 1024 * 1024) { setSaveErr("Ảnh phải nhỏ hơn 3MB"); return; }
+    if (!file.type.startsWith("image/")) {
+      setSaveErr("Chỉ chấp nhận định dạng ảnh");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setSaveErr("Dung lượng ảnh phải nhỏ hơn 3MB");
+      return;
+    }
 
     setUploading(true);
     setSaveErr("");
     try {
-      // Resize + convert to base64 via canvas
       const base64 = await resizeImage(file, 256);
-
       const result = await updateProfileApi(token, { avatar: base64 });
       updateUser(result.user);
       setSaveMsg("Đã cập nhật ảnh đại diện!");
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
-      setSaveErr(err.message || "Upload thất bại");
+      setSaveErr(err.message || "Tải ảnh thất bại");
     } finally {
       setUploading(false);
       e.target.value = "";
     }
   };
 
-  // ─── Save profile ──────────────────────────────────────
   const handleSave = async () => {
     setSaving(true);
     setSaveErr("");
@@ -203,11 +228,11 @@ export default function ProfilePage() {
         phone: editPhone,
       });
       updateUser(result.user);
-      setSaveMsg("Lưu thành công!");
+      setSaveMsg("Đã lưu thông tin tài khoản!");
       setEditing(false);
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
-      setSaveErr(err.message || "Lưu thất bại");
+      setSaveErr(err.message || "Lưu thông tin thất bại");
     } finally {
       setSaving(false);
     }
@@ -220,19 +245,13 @@ export default function ProfilePage() {
     setSaveErr("");
   };
 
-  const handleLogout = () => { logout(); navigate("/"); };
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
-    <div className="min-h-screen bg-[#060e1f] pt-24 pb-16 px-4">
-      {/* Ambient glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px]
-                        rounded-full bg-indigo-600/20 blur-[120px]" />
-        <div className="absolute top-1/2 right-0 w-[400px] h-[400px]
-                        rounded-full bg-purple-700/10 blur-[100px]" />
-      </div>
-
-      {/* Hidden file input */}
+    <div className="min-h-screen bg-[#0D1017] px-4 pb-16 pt-24 text-white sm:px-6">
       <input
         ref={fileRef}
         type="file"
@@ -241,122 +260,136 @@ export default function ProfilePage() {
         onChange={handleFileChange}
       />
 
-      <div className="relative z-10 max-w-4xl mx-auto space-y-6">
-
-        {/* ── Toast messages ── */}
+      <div className="mx-auto max-w-4xl space-y-6">
         <AnimatePresence>
           {(saveMsg || saveErr) && (
             <Motion.div
-              initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className={`fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl
-                          shadow-2xl text-sm font-medium ${saveMsg
-                ? "bg-green-500/20 border border-green-400/40 text-green-300"
-                : "bg-red-500/20 border border-red-400/40 text-red-300"}`}
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={`fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-xl border px-5 py-3 text-sm font-medium shadow-2xl ${
+                saveMsg
+                  ? "border-emerald-500/40 bg-[#171D29] text-emerald-300"
+                  : "border-red-500/40 bg-[#171D29] text-red-300"
+              }`}
             >
               {saveMsg || saveErr}
             </Motion.div>
           )}
         </AnimatePresence>
 
-        {/* ── Hero card ── */}
+        {/* Hero card */}
         <Motion.div
-          variants={fadeUp} custom={0} initial="hidden" animate="show"
-          className="relative overflow-hidden rounded-3xl border border-white/10
-                     bg-gradient-to-br from-[#0d1b3e] via-[#111f4d] to-[#0c2050]
-                     shadow-[0_0_60px_rgba(99,102,241,0.15)] p-8 md:p-10"
+          variants={fadeUp}
+          custom={0}
+          initial="hidden"
+          animate="show"
+          className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8"
         >
-          <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full
-                          bg-gradient-to-br from-yellow-400/20 to-indigo-600/10 blur-2xl" />
-
-          <div className="relative flex flex-col md:flex-row items-center md:items-end gap-6">
-            {/* Avatar — nhấn để upload */}
+          <div className="flex flex-col items-center gap-6 md:flex-row">
             <AvatarCircle
               user={user}
-              size={104}
+              size={96}
               onClick={handleAvatarClick}
               uploading={uploading}
             />
 
             <div className="flex-1 text-center md:text-left">
-              <h1 className="text-3xl md:text-4xl font-extrabold text-white leading-tight">
-                {user?.fullName || "Người dùng"}
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                Hồ sơ cá nhân
+              </p>
+              <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
+                {user?.fullName || "Khách hàng TicketFlix"}
               </h1>
-              <p className="mt-1 text-yellow-300/80 text-sm">{user?.email}</p>
-              <div className="mt-3 flex items-center justify-center md:justify-start gap-2">
-                <span className="text-xs bg-indigo-600/50 border border-indigo-400/30 px-3 py-1 rounded-full text-indigo-200">
-                  🎬 Thành viên
-                </span>
-                <span className="text-xs bg-yellow-500/10 border border-yellow-500/20 px-3 py-1 rounded-full text-yellow-300">
-                  ⭐ {joinedDate}
+              <p className="mt-1 text-sm text-white/65">{user?.email}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2B3444] bg-[#0D1017]/60 px-3 py-1 text-xs text-white/80">
+                  <Calendar className="h-3.5 w-3.5 text-[#F6C453]" />
+                  <span>Tham gia: {joinedDate}</span>
                 </span>
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex gap-3 flex-wrap justify-center">
+            <div className="flex flex-wrap justify-center gap-2.5">
               <button
+                type="button"
                 onClick={() => navigate("/ticket")}
-                className="px-5 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black
-                           font-semibold text-sm transition-all hover:scale-105 shadow-lg shadow-yellow-500/25"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#F6C453] px-4 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
               >
-                🎫 Vé của tôi
+                <Ticket className="h-4 w-4" />
+                <span>Vé của tôi</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowLogout(true)}
-                className="px-5 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10
-                           hover:bg-red-500/20 text-red-400 font-semibold text-sm transition-all hover:scale-105"
+                className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20"
               >
-                Đăng xuất
+                <LogOut className="h-4 w-4" />
+                <span>Đăng xuất</span>
               </button>
             </div>
           </div>
         </Motion.div>
 
-        {/* ── Stats ── */}
-        <div className="grid grid-cols-2 max-w-lg mx-auto gap-4">
-          {[
-            { icon: "🎫", label: "Vé đã đặt", value: bookingsCount.toString() },
-            { icon: "❤️", label: "Yêu thích", value: favoritesCount.toString() },
-          ].map((s, i) => <StatCard key={i} {...s} i={i} />)}
+        {/* Stats */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <StatCard
+            Icon={Ticket}
+            label="Vé đã đặt"
+            value={bookingsCount.toString()}
+            i={1}
+          />
+          <StatCard
+            Icon={Heart}
+            label="Phim yêu thích"
+            value={favoritesCount.toString()}
+            i={2}
+          />
         </div>
 
-        {/* ── Info section ── */}
+        {/* Account Info */}
         <Motion.div
-          variants={fadeUp} custom={3} initial="hidden" animate="show"
-          className="rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-6 md:p-8"
+          variants={fadeUp}
+          custom={3}
+          initial="hidden"
+          animate="show"
+          className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8"
         >
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <span className="w-1 h-5 rounded-full bg-yellow-400 inline-block" />
-              Thông tin tài khoản
-            </h2>
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-lg font-bold text-white">Thông tin tài khoản</h2>
 
-            {/* Edit / Save / Cancel buttons */}
             {!editing ? (
               <button
-                onClick={() => { setEditing(true); setSaveMsg(""); setSaveErr(""); }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/20
-                           bg-white/5 text-sm text-gray-300 hover:text-yellow-400 hover:border-yellow-400/40
-                           transition-all duration-200"
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                  setSaveMsg("");
+                  setSaveErr("");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2B3444] bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#F6C453] hover:text-[#F6C453]"
               >
-                ✏️ Chỉnh sửa
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Chỉnh sửa</span>
               </button>
             ) : (
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={handleCancelEdit}
-                  className="px-4 py-2 rounded-xl border border-white/20 text-gray-400 text-sm hover:bg-white/5 transition"
+                  className="rounded-xl border border-[#2B3444] px-3.5 py-2 text-xs font-medium text-white/70 transition hover:bg-white/5"
                 >
-                  Huỷ
+                  Hủy
                 </button>
                 <button
+                  type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black
-                             font-semibold text-sm transition disabled:opacity-60 flex items-center gap-2"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#F6C453] px-4 py-2 text-xs font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e] disabled:opacity-60"
                 >
-                  {saving && <span className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin" />}
-                  Lưu
+                  {saving && (
+                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#0D1017] border-t-transparent" />
+                  )}
+                  <span>Lưu thay đổi</span>
                 </button>
               </div>
             )}
@@ -364,91 +397,132 @@ export default function ProfilePage() {
 
           <div className="space-y-3">
             <InfoRow
-              icon="👤" label="Họ và tên"
+              Icon={User}
+              label="Họ và tên"
               value={editing ? editFullName : user?.fullName}
               editing={editing}
               onChange={setEditFullName}
               placeholder="Chưa cập nhật"
             />
             <InfoRow
-              icon="📧" label="Email"
+              Icon={Mail}
+              label="Địa chỉ Email"
               value={user?.email}
               editing={false}
               placeholder="—"
               readOnly
             />
             <InfoRow
-              icon="📱" label="Số điện thoại"
+              Icon={Phone}
+              label="Số điện thoại"
               value={editing ? editPhone : user?.phone}
               editing={editing}
               onChange={setEditPhone}
               placeholder="Chưa cập nhật"
             />
             <InfoRow
-              icon="🔑" label="Loại tài khoản"
-              value={user?.googleId ? "Google Account" : "Email & Mật khẩu"}
+              Icon={KeyRound}
+              label="Phương thức xác thực"
+              value={user?.googleId ? "Tài khoản Google" : "Email & Mật khẩu"}
               editing={false}
               readOnly
             />
           </div>
         </Motion.div>
 
-        {/* ── Quick links ── */}
+        {/* Quick links */}
         <Motion.div
-          variants={fadeUp} custom={4} initial="hidden" animate="show"
-          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          variants={fadeUp}
+          custom={4}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           {[
-            { icon: "🎟️", title: "Vé của tôi",    desc: "Xem tất cả vé đã đặt",       path: "/ticket", color: "from-yellow-500/20 to-orange-500/10 border-yellow-500/20" },
-            { icon: "🎬", title: "Khám phá phim",  desc: "Tìm phim đang chiếu",         path: "/movie",  color: "from-indigo-500/20 to-purple-500/10 border-indigo-500/20" },
-            { icon: "❤️", title: "Danh sách yêu thích", desc: "Phim bạn đã lưu lại",   path: "/favorites", color: "from-pink-500/20 to-rose-500/10 border-pink-500/20" },
-            { icon: "🏠", title: "Trang chủ",      desc: "Quay về trang chính",          path: "/",       color: "from-green-500/20 to-teal-500/10 border-green-500/20" },
-          ].map((item, i) => (
-            <Motion.div key={item.path} variants={fadeUp} custom={i} initial="hidden" animate="show">
-              <Link
-                to={item.path}
-                className={`flex items-center gap-4 rounded-2xl border bg-gradient-to-br
-                           ${item.color} p-5 hover:scale-[1.02] transition-all duration-300 group`}
-              >
-                <span className="text-3xl">{item.icon}</span>
-                <div>
-                  <p className="font-semibold text-white group-hover:text-yellow-300 transition-colors">{item.title}</p>
-                  <p className="text-xs text-gray-400">{item.desc}</p>
-                </div>
-                <span className="ml-auto text-gray-500 group-hover:text-yellow-400 transition-colors text-lg">→</span>
-              </Link>
-            </Motion.div>
-          ))}
+            {
+              Icon: Ticket,
+              title: "Vé của tôi",
+              desc: "Xem vé đã đặt và mã QR check-in",
+              path: "/ticket",
+            },
+            {
+              Icon: Film,
+              title: "Lịch chiếu phim",
+              desc: "Khám phá phim đang chiếu và sắp chiếu",
+              path: "/movie",
+            },
+            {
+              Icon: Heart,
+              title: "Danh sách yêu thích",
+              desc: "Các bộ phim bạn đã đánh dấu",
+              path: "/favorites",
+            },
+            {
+              Icon: Home,
+              title: "Trang chủ",
+              desc: "Quay về trang chủ TicketFlix",
+              path: "/",
+            },
+          ].map((item) => {
+            const Icon = item.Icon;
+            return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className="group flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 transition hover:border-[#F6C453]/50"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F6C453]/15 text-[#F6C453]">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-white transition-colors group-hover:text-[#F6C453]">
+                  {item.title}
+                </p>
+                <p className="truncate text-xs text-white/60">{item.desc}</p>
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition-transform group-hover:translate-x-1 group-hover:text-[#F6C453]" />
+            </Link>
+            );
+          })}
         </Motion.div>
       </div>
 
-      {/* ── Logout modal ── */}
+      {/* Logout modal */}
       <AnimatePresence>
         {showLogout && (
           <Motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
             onClick={() => setShowLogout(false)}
           >
             <Motion.div
-              initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="bg-[#0d1b3e] border border-white/10 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl"
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              className="w-full max-w-sm rounded-3xl border border-[#2B3444] bg-[#171D29] p-7 text-center shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="text-5xl mb-4">👋</div>
-              <h3 className="text-xl font-bold text-white mb-2">Đăng xuất?</h3>
-              <p className="text-gray-400 text-sm mb-6">Bạn sẽ cần đăng nhập lại để đặt vé và xem lịch sử.</p>
-              <div className="flex gap-3">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/15 text-red-400">
+                <LogOut className="h-6 w-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white">Đăng xuất tài khoản?</h3>
+              <p className="mt-2 text-sm text-white/65">
+                Bạn sẽ cần đăng nhập lại để đặt vé và xem lịch sử giao dịch.
+              </p>
+              <div className="mt-6 flex gap-3">
                 <button
+                  type="button"
                   onClick={() => setShowLogout(false)}
-                  className="flex-1 py-3 rounded-xl border border-white/20 text-gray-300 hover:bg-white/5 transition"
+                  className="flex-1 rounded-xl border border-[#2B3444] py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/5"
                 >
-                  Huỷ
+                  Hủy
                 </button>
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-400 text-white font-semibold transition"
+                  className="flex-1 rounded-xl bg-red-500 py-2.5 text-sm font-semibold text-white transition hover:bg-red-400"
                 >
                   Đăng xuất
                 </button>
@@ -461,7 +535,6 @@ export default function ProfilePage() {
   );
 }
 
-// ── Resize ảnh về 256×256, trả base64 ────────────────────
 function resizeImage(file, size = 256) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -471,14 +544,13 @@ function resizeImage(file, size = 256) {
       canvas.width = canvas.height = size;
       const ctx = canvas.getContext("2d");
 
-      // crop trung tâm
       const min = Math.min(img.width, img.height);
-      const sx  = (img.width  - min) / 2;
-      const sy  = (img.height - min) / 2;
+      const sx = (img.width - min) / 2;
+      const sy = (img.height - min) / 2;
       ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
 
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.8));
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
     };
     img.onerror = reject;
     img.src = url;

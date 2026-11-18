@@ -1,75 +1,77 @@
-import React, { useState } from 'react';
-import zaloIcon from '../assets/Icon_of_Zalo.svg.png';
-import messIcon from '../assets/Facebook_Messenger_logo_2025.svg.png';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Headset, HelpCircle, Mail, MessageSquare, X } from "lucide-react";
 
 const FloatingContact = () => {
   const [open, setOpen] = useState(false);
 
-  const openChatWindow = (url) => {
-    const width = 420;
-    const height = 680;
-    const left = window.screen.width - width - 40;
-    const top = window.screen.height - height - 80;
-
-    window.open(
-      url,
-      "_blank",
-      `width=${width},height=${height},top=${top},left=${left},menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes`
-    );
-  };
-
   return (
-    <div className="fixed bottom-5 right-5 z-[9999]">
+    <div className="fixed bottom-20 right-5 z-50 lg:bottom-6">
       {open && (
-        <div className="mb-3 w-72 rounded-2xl border border-white/10 bg-[#111827] shadow-2xl overflow-hidden">
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-3 text-white">
-            <h3 className="font-semibold text-sm">Hỗ trợ TicketFlix</h3>
-            <p className="text-xs text-white/80 mt-1">
-              Chọn kênh để liên hệ với chúng tôi
+        <div className="mb-3 w-72 overflow-hidden rounded-2xl border border-[#2B3444] bg-[#171D29] text-white shadow-2xl">
+          <div className="border-b border-[#2B3444] bg-[#0D1017]/80 px-4 py-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F6C453]">
+              Hỗ trợ khách hàng
             </p>
+            <h3 className="mt-0.5 text-sm font-bold text-white">
+              Trung tâm trợ giúp TicketFlix
+            </h3>
           </div>
 
-          <div className="p-3 space-y-3">
-            <button
-              onClick={() => openChatWindow("https://m.me/61570803120970")}
-              className="flex w-full items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 px-3 py-3 transition"
+          <div className="space-y-2 p-3 text-sm">
+            <Link
+              to="/help"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
             >
-              <img src={messIcon} alt="Messenger" className="w-10 h-10 rounded-full object-cover" />
-              <div className="text-left">
-                <p className="text-white text-sm font-medium">Messenger</p>
-                <p className="text-xs text-gray-400">Chat với CSKH TicketFlix</p>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+                <HelpCircle className="h-4 w-4" />
               </div>
-            </button>
+              <div>
+                <p className="font-semibold text-white">Hướng dẫn đặt vé</p>
+                <p className="text-xs text-white/60">Quy trình chọn ghế & VietQR</p>
+              </div>
+            </Link>
 
-            <button
-              onClick={() => openChatWindow("https://zalo.me/0889285559")}
-              className="flex w-full items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 px-3 py-3 transition"
+            <Link
+              to="/faq"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
             >
-              <img src={zaloIcon} alt="Zalo" className="w-10 h-10 rounded-full object-cover" />
-              <div className="text-left">
-                <p className="text-white text-sm font-medium">Zalo</p>
-                <p className="text-xs text-gray-400">Liên hệ nhanh qua Zalo</p>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+                <MessageSquare className="h-4 w-4" />
               </div>
-            </button>
+              <div>
+                <p className="font-semibold text-white">Câu hỏi thường gặp</p>
+                <p className="text-xs text-white/60">Giải đáp về giữ ghế & vé QR</p>
+              </div>
+            </Link>
 
-            <div className="text-center text-sm text-gray-400 mt-2">
-              Hoặc hotline -{" "}
-              <a
-                href="tel:0889285559"
-                className="text-yellow-400 font-semibold hover:underline"
-              >
-                0889285559
-              </a>
-            </div>
+            <Link
+              to="/contact"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+                <Mail className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-semibold text-white">Gửi yêu cầu hỗ trợ</p>
+                <p className="text-xs text-white/60">support@ticketflix.vn</p>
+              </div>
+            </Link>
           </div>
         </div>
       )}
 
       <button
+        type="button"
+        aria-label={open ? "Đóng hộp thoại hỗ trợ" : "Mở hộp thoại hỗ trợ"}
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xl hover:scale-105 transition"
+        className="flex h-12 w-12 items-center justify-center rounded-full border border-[#2B3444] bg-[#171D29] text-[#F6C453] shadow-xl transition hover:border-[#F6C453] hover:bg-[#1e2636]"
       >
-        {open ? "✕" : "💬"}
+        {open ? <X className="h-5 w-5" /> : <Headset className="h-5 w-5" />}
       </button>
     </div>
   );

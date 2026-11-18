@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, QrCode, Ticket } from "lucide-react";
 
 export default function MyTicketDetail() {
   const { state } = useLocation();
@@ -11,7 +12,6 @@ export default function MyTicketDetail() {
     movieTitle,
     poster,
     cinemaName,
-    cinemaId,
     screenId,
     roomName,
     showtime,
@@ -43,7 +43,10 @@ export default function MyTicketDetail() {
 
     const fetchQR = async () => {
       try {
-        const token = localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+        const token =
+          localStorage.getItem("token") ||
+          localStorage.getItem("authToken") ||
+          "";
         const apiUrl =
           (import.meta.env.VITE_API_URL || "").replace(/\/$/, "") ||
           ((import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")
@@ -51,8 +54,8 @@ export default function MyTicketDetail() {
             : "/api");
         const res = await fetch(`${apiUrl}/bookings/${orderCode}/qr`, {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
         const data = await res.json();
         if (res.ok && data.qr) {
@@ -76,6 +79,7 @@ export default function MyTicketDetail() {
     zalopay: "Ví điện tử (Demo)",
     visa: "Thẻ quốc tế (Demo)",
   };
+
   const displaySeatDetails =
     seatDetails.length > 0
       ? seatDetails
@@ -83,18 +87,20 @@ export default function MyTicketDetail() {
 
   if (!state) {
     return (
-      <div className="min-h-screen bg-[#06070d] px-6 text-white">
-        <div className="mx-auto flex min-h-screen max-w-2xl items-center justify-center">
-          <div className="w-full rounded-[28px] border border-white/10 bg-[#111624] p-8 text-center">
-            <h1 className="text-3xl font-bold">Không có dữ liệu vé</h1>
-            <p className="mt-3 text-white/60">
-              Bạn chưa có thông tin vé để hiển thị.
+      <div className="min-h-screen bg-[#0D1017] px-4 pt-24 text-white sm:px-6">
+        <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center">
+          <div className="w-full rounded-3xl border border-[#2B3444] bg-[#171D29] p-8 text-center">
+            <Ticket className="mx-auto mb-3 h-10 w-10 text-[#F6C453]" />
+            <h1 className="text-2xl font-bold sm:text-3xl">Không có dữ liệu vé</h1>
+            <p className="mt-2 text-sm text-white/65">
+              Vui lòng chọn một vé từ danh sách Vé của tôi để xem chi tiết.
             </p>
             <button
-              onClick={() => navigate("/")}
-              className="mt-6 rounded-2xl bg-white px-6 py-3 font-semibold text-[#4F46E5]"
+              type="button"
+              onClick={() => navigate("/ticket")}
+              className="mt-6 rounded-xl bg-[#F6C453] px-6 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
             >
-              Về trang chủ
+              Tới Vé của tôi
             </button>
           </div>
         </div>
@@ -103,104 +109,122 @@ export default function MyTicketDetail() {
   }
 
   return (
-    <div className="relative min-h-screen text-white">
-      <div className="relative z-10 mx-auto max-w-7xl px-6 py-10">
+    <div className="min-h-screen bg-[#0D1017] pb-16 pt-24 text-white">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Header */}
-        <div className="mb-8 rounded-[28px] border border-white/10 bg-[#111624] p-6">
-          <h1 className=" text-4xl font-bold">Chi tiết vé đã đặt</h1>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+              Vé điện tử TicketFlix
+            </p>
+            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+              Chi tiết vé đã đặt
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/ticket")}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#2B3444] bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Danh sách vé</span>
+          </button>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Left */}
           <div className="space-y-6 lg:col-span-2">
-            <div className="rounded-[28px] border border-white/10 bg-[#111624] p-6">
-              <p className="mb-5 text-xl uppercase tracking-[0.3em] white">
-                Thông tin phim
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                Thông tin suất chiếu
               </p>
 
               <div className="flex flex-col gap-6 md:flex-row">
-                <div className="shrink-0">
-                  {poster ? (
+                {poster ? (
+                  <div className="shrink-0">
                     <img
                       src={`https://image.tmdb.org/t/p/w500${poster}`}
                       alt={movieTitle}
-                      className="h-[290px] w-[200px] rounded-[24px] object-cover shadow-xl"
+                      className="h-[260px] w-[180px] rounded-2xl object-cover shadow-xl"
                     />
-                  ) : (
-                    <div className="flex h-[290px] w-[200px] items-center justify-center rounded-[24px] bg-white/10 text-white/50">
-                      No Image
-                    </div>
-                  )}
-                </div>
+                  </div>
+                ) : null}
 
                 <div className="flex-1">
-                  <h2 className="text-3xl font-bold uppercase leading-snug">
+                  <h2 className="text-2xl font-bold leading-snug sm:text-3xl">
                     {movieTitle}
                   </h2>
 
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    {/* <InfoCard label="Screen" value={screenId} /> */}
-                    <InfoCard label="Rạp" value={cinemaName} />
-                    {/* <InfoCard label="Mã rạp" value={cinemaId} /> */}
+                  <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+                    <InfoCard label="Rạp chiếu" value={cinemaName} />
                     <InfoCard label="Phòng chiếu" value={roomName} />
                     <InfoCard label="Ngày chiếu" value={showtimeDate} />
                     <InfoCard
-                      label="Xuất chiếu"
+                      label="Suất chiếu"
                       value={showtimeTime || showtime}
                     />
                   </div>
 
-                  {/* <div className="mt-5 rounded-2xl bg-white/5 p-4">
-                    <p className="mb-3 font-semibold text-white/80">
+                  <div className="mt-5 rounded-2xl border border-[#2B3444] bg-[#0D1017]/60 p-4">
+                    <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-white/60">
                       Ghế đã đặt
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {displaySeatDetails.map((seat) => (
                         <span
                           key={seat.seatCode}
-                          className="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-[#4F46E5]"
+                          className="rounded-lg bg-[#F6C453]/15 px-3 py-1.5 text-xs font-semibold text-[#F6C453]"
                         >
                           {seat.seatCode}
-                          {seat.seatType ? ` - ${seat.seatType}` : ""}
+                          {seat.seatType ? ` · ${seat.seatType}` : ""}
                         </span>
                       ))}
                     </div>
-                  </div> */}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-[28px] border border-white/10 bg-[#111624] p-6">
-              <p className="mb-5 text-sm uppercase tracking-[0.3em] text-white/40">
-                Mã vé điện tử
+            {/* QR E-Ticket Card */}
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                Mã QR check-in tại rạp
               </p>
 
-              <div className="rounded-3xl border border-dashed border-[#6366F1]/40 bg-gradient-to-r from-[#6366F1]/10 to-[#7C3AED]/10 p-6">
-                <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <p className="text-sm text-white/50">Mã đơn hàng</p>
-                    <p className="mt-1 text-2xl font-bold text-[#A5B4FC]">
-                      {orderCode || "TF-PENDING"}
+              <div className="rounded-2xl border border-dashed border-[#F6C453]/40 bg-[#0D1017] p-6">
+                <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
+                  <div className="text-center sm:text-left">
+                    <p className="text-xs text-white/55">Mã đơn đặt vé</p>
+                    <p className="mt-1 text-2xl font-bold tracking-wide text-[#F6C453]">
+                      {orderCode || "TF-VERIFIED"}
                     </p>
 
-                    <p className="mt-4 text-sm text-white/50">Trạng thái vé</p>
-                    <div className="mt-2 inline-flex rounded-full bg-green-500/20 px-4 py-1 text-sm font-semibold text-green-400">
-                      Đã thanh toán
+                    <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1 text-xs font-semibold text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Đã thanh toán & Xác thực</span>
                     </div>
+
+                    <p className="mt-3 max-w-xs text-xs leading-5 text-white/60">
+                      Đưa mã QR này cho nhân viên soát vé tại quầy hoặc cổng vào phòng chiếu.
+                    </p>
                   </div>
 
-                  <div className="flex h-40 w-40 items-center justify-center rounded-2xl bg-white p-4">
+                  <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-2xl bg-white p-3 shadow-lg">
                     {qrLoading ? (
-                      <div className="h-full w-full animate-pulse bg-gray-200" />
-                    ) : qrError ? (
-                      <span className="text-center text-sm font-semibold text-red-500">{qrError}</span>
+                      <div className="h-full w-full animate-pulse rounded-xl bg-gray-200" />
+                    ) : qrError || !qrCode ? (
+                      <div className="text-center text-xs text-gray-600">
+                        <QrCode className="mx-auto mb-1 h-8 w-8 text-gray-400" />
+                        <span>Mã vé: {orderCode}</span>
+                      </div>
                     ) : (
-                      <img src={qrCode} alt="Mã QR" className="h-full w-full object-contain" />
+                      <img
+                        src={qrCode}
+                        alt={`Mã QR vé ${orderCode}`}
+                        className="h-full w-full object-contain"
+                      />
                     )}
                   </div>
-                </div>
-                <div className="mt-4 text-center">
-                  <span className="text-sm font-semibold text-yellow-400">Xuất trình mã này tại quầy</span>
                 </div>
               </div>
             </div>
@@ -208,20 +232,15 @@ export default function MyTicketDetail() {
 
           {/* Right */}
           <div className="space-y-6">
-            <div className="rounded-[28px] border border-white/10 bg-[#111624] p-6">
-              <p className="mb-11 text-xl uppercase tracking-[0.3em] white">
-                Tóm tắt vé
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                Tóm tắt giao dịch
               </p>
 
-              <div className="space-y-4 text-sm">
-                <SummaryRow label="Screen" value={screenId || "N/A"} />
+              <div className="space-y-3.5 text-sm">
                 <SummaryRow label="Tên phim" value={movieTitle} />
-                <SummaryRow
-                  label="Mã suất chiếu"
-                  value={showtimeId || "Chưa có"}
-                />
                 <SummaryRow label="Rạp" value={cinemaName || "Chưa có"} />
-                <SummaryRow label="Phòng" value={roomName || "Chưa có"} />
+                <SummaryRow label="Phòng" value={roomName || screenId || "Chưa có"} />
                 <SummaryRow
                   label="Ngày chiếu"
                   value={showtimeDate || "Chưa có"}
@@ -239,39 +258,44 @@ export default function MyTicketDetail() {
                   value={`${selectedSeats.length} ghế`}
                 />
                 <SummaryRow
-                  label="Thanh toán qua"
-                  value={paymentMethodLabel[paymentMethod] || "Chưa chọn"}
+                  label="Phương thức"
+                  value={
+                    paymentMethodLabel[paymentMethod] ||
+                    paymentMethod ||
+                    "VietQR"
+                  }
                 />
-                <SummaryRow label="Mã đơn" value={orderCode || "Chưa có"} />
+                <SummaryRow label="Mã đơn" value={orderCode || showtimeId || "Chưa có"} />
               </div>
 
-              <div className="my-5 border-t border-white/10" />
+              <div className="my-5 border-t border-[#2B3444]" />
 
-              <div className="flex items-center justify-between pb-4">
-                <span className="text-lg font-semibold text-white/70">
-                  Tổng tiền
+              <div className="flex items-center justify-between">
+                <span className="text-base font-semibold text-white/75">
+                  Tổng thanh toán
                 </span>
-                <span className="text-3xl font-bold text-yellow-400">
-                  {totalPrice.toLocaleString("vi-VN")}đ
+                <span className="text-2xl font-bold text-[#F6C453]">
+                  {Number(totalPrice || 0).toLocaleString("vi-VN")}đ
                 </span>
               </div>
             </div>
 
-            <div className="rounded-[28px] border border-white/10 bg-[#111624] p-6">
-              <p className="mb-4 text-sm uppercase tracking-[0.3em] text-white/40">
-                Lưu ý
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
+                Lưu ý khi tới rạp
               </p>
 
-              <div className="space-y-3 text-sm text-white/65">
-                <p>• Vui lòng có mặt trước giờ chiếu ít nhất 15 phút.</p>
-                <p>• Vé điện tử chỉ hợp lệ cho đúng suất chiếu đã đặt.</p>
-                <p>• Không hoàn/hủy sau khi giao dịch thành công.</p>
-              </div>
+              <ul className="space-y-2.5 text-xs leading-5 text-white/70 sm:text-sm">
+                <li>• Vui lòng có mặt trước giờ chiếu ít nhất 15 phút.</li>
+                <li>• Vé điện tử chỉ hợp lệ cho đúng suất chiếu và vị trí ghế đã đặt.</li>
+                <li>• Mọi thắc mắc vui lòng liên hệ support@ticketflix.vn.</li>
+              </ul>
 
               <div className="mt-6 grid gap-3">
                 <button
+                  type="button"
                   onClick={() => navigate("/")}
-                  className="rounded-2xl bg-white px-5 py-3 font-semibold text-[#4F46E5]"
+                  className="rounded-xl bg-[#F6C453] px-5 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
                 >
                   Về trang chủ
                 </button>
@@ -286,9 +310,11 @@ export default function MyTicketDetail() {
 
 function InfoCard({ label, value }) {
   return (
-    <div className="rounded-2xl bg-white/5 p-4">
-      <p className="text-sm text-white/50">{label}</p>
-      <p className="mt-1 font-semibold text-white">{value || "Chưa có"}</p>
+    <div className="rounded-2xl border border-[#2B3444] bg-[#0D1017]/60 p-3.5">
+      <p className="text-xs text-white/55">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-white">
+        {value || "Đang cập nhật"}
+      </p>
     </div>
   );
 }

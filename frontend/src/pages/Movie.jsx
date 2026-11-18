@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Heart, RotateCcw, Star } from "lucide-react";
+import { Film, Heart, RotateCcw, Star } from "lucide-react";
 import {
   getNowPlayingMovies,
   getUpcomingMovies,
@@ -473,28 +473,33 @@ function Movie() {
 
           {/* Results Count */}
           <div className="mt-4 text-sm text-gray-400">
-            Tìm thấy <span className="text-yellow-500 font-bold">{Math.min(filteredMovies.length, visibleCount)}</span> phim đang hiển thị
+            Đang hiển thị <span className="font-bold text-[#F6C453]">{Math.min(filteredMovies.length, visibleCount)}</span> phim
           </div>
         </div>
       </section>
 
       {/* MOVIE GRID */}
-      <div className="max-w-7xl mx-auto px-6 py-10">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         {filteredMovies.length === 0 ? (
           selectedStatus === "Yêu thích" ? (
-            <div className="text-center py-20">
-              <div className="text-6xl mb-4">🤍</div>
-              <h3 className="text-2xl font-bold text-white mb-2">Chưa có phim yêu thích</h3>
-              <p className="text-gray-400">Bạn chưa yêu thích phim nào. Nhấn ❤️ trên poster để thêm!</p>
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] py-16 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+                <Heart className="h-7 w-7" />
+              </div>
+              <h3 className="mb-2 text-xl font-bold text-white">Chưa có phim yêu thích</h3>
+              <p className="text-sm text-gray-400">Nhấn vào biểu tượng trái tim ở góc trên poster phim để lưu vào danh sách.</p>
             </div>
           ) : (
-            <div className="text-center py-20">
-              <div className="text-6xl mb-4">🎬</div>
-              <h3 className="text-2xl font-bold text-white mb-2">Không tìm thấy phim</h3>
-              <p className="text-gray-400">Hãy thử chọn thể loại hoặc trạng thái khác nhé!</p>
+            <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] py-16 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+                <Film className="h-7 w-7" />
+              </div>
+              <h3 className="mb-2 text-xl font-bold text-white">Không tìm thấy phim phù hợp</h3>
+              <p className="text-sm text-gray-400">Hãy thử chọn thể loại hoặc danh mục khác.</p>
               <button
+                type="button"
                 onClick={resetFilters}
-                className="mt-4 bg-yellow-500 text-black px-6 py-2 rounded-full font-semibold hover:bg-yellow-400 transition"
+                className="mt-5 rounded-xl bg-[#F6C453] px-5 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
               >
                 Đặt lại bộ lọc
               </button>
@@ -502,7 +507,7 @@ function Movie() {
           )
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
               {filteredMovies.slice(0, visibleCount).map((movie) => (
                 <MovieCard key={movie.id} movie={movie} />
               ))}
@@ -511,13 +516,14 @@ function Movie() {
             {/* Load More Button */}
             {((selectedStatus !== "Yêu thích" && selectedStatus !== "Có thể bạn thích" && (visibleCount < filteredMovies.length || hasMoreAPI)) ||
               ((selectedStatus === "Yêu thích" || selectedStatus === "Có thể bạn thích") && visibleCount < filteredMovies.length)) && (
-                <div className="text-center mt-12">
+                <div className="mt-10 text-center">
                   <button
+                    type="button"
                     onClick={handleLoadMore}
                     disabled={loadingMore}
-                    className={`bg-transparent border-2 border-yellow-500 text-yellow-500 px-8 py-3 rounded-full font-semibold hover:bg-yellow-500 hover:text-black transition-all duration-300 transform ${loadingMore ? "opacity-50 cursor-not-allowed" : "hover:scale-105"}`}
+                    className={`rounded-xl border border-[#F6C453] bg-transparent px-7 py-2.5 text-sm font-semibold text-[#F6C453] transition hover:bg-[#F6C453] hover:text-[#0D1017] ${loadingMore ? "cursor-not-allowed opacity-50" : ""}`}
                   >
-                    {loadingMore ? "Đang tải..." : "Xem thêm phim"}
+                    {loadingMore ? "Đang tải thêm…" : "Xem thêm phim"}
                   </button>
                 </div>
               )}
