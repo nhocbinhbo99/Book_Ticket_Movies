@@ -237,10 +237,26 @@ export const getShowtimeSeats = async (req, res) => {
       .select("seatCode")
       .lean();
 
+    const now = Date.now();
+    const heldSeats = [];
+    if (req.heldSeatsMap) {
+      for (const [key, value] of req.heldSeatsMap.entries()) {
+        const [heldShowtimeId, seatCode] = key.split(":");
+        if (heldShowtimeId === String(showtime._id) && value.expiresAt > now) {
+          heldSeats.push({
+            seatCode,
+            userId: value.userId,
+            expiresAt: value.expiresAt,
+          });
+        }
+      }
+    }
+
     return res.status(200).json({
       showtimeId: String(showtime._id),
       room: serializeRoomLayoutForShowtime(layout, showtime),
       soldSeats: tickets.map((ticket) => ticket.seatCode),
+      heldSeats,
     });
   } catch (error) {
     console.error("Get showtime seats error:", error);
