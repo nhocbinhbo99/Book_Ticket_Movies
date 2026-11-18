@@ -146,11 +146,12 @@ function MovieDetail() {
   {trailer && (
     <div className="absolute inset-0 flex items-center justify-center">
       <button
+        type="button"
+        aria-label="Phát trailer"
         onClick={() => setShowTrailer(true)}
-        className="group relative w-28 h-28 rounded-full bg-black/30 backdrop-blur-sm hover:bg-yellow-500 transition-all duration-300 transform hover:scale-110 border-2 border-white/30"
+        className="group relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-white/40 bg-black/40 backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:bg-[#F6C453]"
       >
-        <div className="absolute inset-0 rounded-full bg-yellow-500 opacity-0 group-hover:opacity-30 transition-opacity duration-300" />
-        <span className="text-5xl text-white group-hover:text-black transition-colors">▶</span>
+        <span className="text-4xl text-white transition-colors group-hover:text-[#0D1017]">▶</span>
       </button>
     </div>
   )}
@@ -169,18 +170,22 @@ function MovieDetail() {
             />
             
             {/* Quick Actions */}
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-2.5">
               <button
+                type="button"
                 onClick={() => navigate(`/movie/ticketbooking/${movie.id}`)}
-                className="w-full bg-gradient-to-r from-yellow-500 to-red-500 text-black font-bold py-2.5 rounded-lg hover:shadow-lg transition-all duration-300 transform hover:scale-105 text-sm"
+                className="w-full rounded-xl bg-[#F6C453] py-3 text-sm font-bold text-[#0D1017] transition hover:bg-[#f7cf6e]"
               >
-                🎫 ĐẶT VÉ NGAY
+                {movie.release_date && new Date(movie.release_date) > new Date()
+                  ? "Xem lịch chiếu dự kiến"
+                  : "Xem suất chiếu & Đặt vé"}
               </button>
               <button
+                type="button"
                 onClick={handleToggleFavorite}
-                className="w-full bg-gray-800 hover:bg-gray-700 text-white font-semibold py-2.5 rounded-lg transition-all duration-300 flex items-center justify-center gap-2 text-sm"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2B3444] bg-[#171D29] py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                {isFavorite ? "❤️ Đã thích" : "🤍 Thêm vào yêu thích"}
+                {isFavorite ? "Đã lưu vào yêu thích" : "Thêm vào yêu thích"}
               </button>
             </div>
           </div>
@@ -198,20 +203,28 @@ function MovieDetail() {
             )}
 
             {/* Stats Row - ĐÃ SỬA: runtime thật từ API */}
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <div className="flex items-center gap-1.5 bg-yellow-500/20 px-3 py-1 rounded-full">
-                <span className="text-yellow-400">⭐</span>
-                <span className="text-white font-bold text-sm">{movie.vote_average?.toFixed(1)}</span>
-                <span className="text-gray-400 text-xs">/10</span>
+            <div className="mb-4 flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5 rounded-full bg-[#F6C453]/15 px-3 py-1 text-xs font-semibold text-[#F6C453]">
+                <span>
+                  {movie.vote_average > 0
+                    ? `${movie.vote_average.toFixed(1)}/10`
+                    : "Chưa có đánh giá"}
+                </span>
               </div>
-              <div className="text-gray-300 text-xs bg-gray-800/50 px-3 py-1 rounded-full">
-                📅 {new Date(movie.release_date).getFullYear()}
-              </div>
-              <div className="text-gray-300 text-xs bg-gray-800/50 px-3 py-1 rounded-full">
-                ⏱️ {formatRuntime(movie.runtime)}
-              </div>
-              <div className="text-gray-300 text-xs bg-gray-800/50 px-3 py-1 rounded-full">
-                🎬 {movie.status === "Released" ? "Đang chiếu" : "Sắp chiếu"}
+              {movie.release_date && (
+                <div className="rounded-full border border-[#2B3444] bg-[#171D29] px-3 py-1 text-xs text-gray-300">
+                  Khởi chiếu: {new Date(movie.release_date).toLocaleDateString("vi-VN")}
+                </div>
+              )}
+              {movie.runtime > 0 && (
+                <div className="rounded-full border border-[#2B3444] bg-[#171D29] px-3 py-1 text-xs text-gray-300">
+                  {formatRuntime(movie.runtime)}
+                </div>
+              )}
+              <div className="rounded-full border border-[#2B3444] bg-[#171D29] px-3 py-1 text-xs text-gray-300">
+                {movie.release_date && new Date(movie.release_date) > new Date()
+                  ? "Sắp chiếu"
+                  : "Đang chiếu"}
               </div>
             </div>
 

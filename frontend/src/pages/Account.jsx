@@ -202,8 +202,8 @@ function Account() {
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.18),transparent_30%)]" />
             <div className="grid grid-cols-1 lg:grid-cols-2">
 
-              {/* ───── LEFT — Billboard ───── */}
-              <motion.div layout className="relative min-h-[480px] lg:min-h-[620px]">
+              {/* ───── LEFT — Billboard (below form on mobile) ───── */}
+              <motion.div layout className="relative order-2 min-h-[220px] lg:order-1 lg:min-h-[620px]">
                 <img
                   src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80"
                   alt="cinema"
@@ -243,8 +243,8 @@ function Account() {
                 </div>
               </motion.div>
 
-              {/* ───── RIGHT — Form ───── */}
-              <div className="flex items-center justify-center bg-gradient-to-b from-[#17306b]/80 to-[#244d68]/80 px-5 py-8 md:px-8 lg:px-10">
+              {/* ───── RIGHT — Form (first on mobile) ───── */}
+              <div className="order-1 flex items-center justify-center bg-gradient-to-b from-[#17306b]/80 to-[#244d68]/80 px-5 py-8 md:px-8 lg:order-2 lg:px-10">
                 <motion.div
                   layout
                   className="w-full max-w-md rounded-[28px] border border-yellow-500/60 bg-white/10 px-6 py-8 shadow-[0_0_40px_rgba(0,0,0,0.25)] backdrop-blur-md md:px-8"

@@ -3,91 +3,89 @@ import { Link } from "react-router-dom";
 
 function Footer() {
   return (
-    <footer className="bg-[#0f0f0f] text-gray-300 mt-10 border-t border-yellow-500">
+    <footer className="mt-10 border-t border-[#2B3444] bg-[#0D1017] text-gray-300">
       {/* TOP */}
-      <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row gap-10">
-        
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-6 py-10 md:flex-row">
         {/* LOGO + DESC */}
         <div className="md:w-1/3">
-          <div className="flex items-center gap-3 mb-4">
-            <img src={logo} alt="logo" className="w-16 h-16 object-contain" />
+          <div className="mb-4 flex items-center gap-3">
+            <img src={logo} alt="TicketFlix" className="h-14 w-14 object-contain" />
             <span className="text-2xl font-semibold text-white">
               TicketFlix
             </span>
           </div>
           <p className="text-sm leading-6 text-gray-400">
-            TicketFlix là nền tảng đặt vé xem phim trực tuyến giúp bạn dễ dàng tìm
-            kiếm lịch chiếu, lựa chọn rạp và đặt vé nhanh chóng chỉ trong vài
-            bước. Chúng tôi mang đến trải nghiệm giải trí tiện lợi, hiện đại
-            và an toàn cho mọi tín đồ điện ảnh.
+            Nền tảng đặt vé xem phim trực tuyến với sơ đồ ghế real-time, thanh toán VietQR và vé điện tử QR tiện lợi.
           </p>
         </div>
 
         {/* COLUMNS */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-8 md:w-2/3">
-          
+        <div className="grid grid-cols-2 gap-8 md:w-2/3 md:grid-cols-3">
           {/* GIỚI THIỆU */}
           <div>
-            <h3 className="text-yellow-400 font-semibold mb-3">
+            <h3 className="mb-3 font-semibold text-[#F6C453]">
               Giới thiệu
             </h3>
             <ul className="space-y-2 text-sm">
-              <li><Link to="/about" className="hover:text-yellow-400">About Us</Link></li>
-              <li><Link to="/blog" className="hover:text-yellow-400">Blog</Link></li>
-              <li><Link to="/career" className="hover:text-yellow-400">Tuyển dụng</Link></li>
+              <li><Link to="/about" className="transition hover:text-[#F6C453]">Về TicketFlix</Link></li>
+              <li><Link to="/movie" className="transition hover:text-[#F6C453]">Danh sách phim</Link></li>
+              <li><Link to="/news" className="transition hover:text-[#F6C453]">Tin điện ảnh</Link></li>
             </ul>
           </div>
 
           {/* HỖ TRỢ */}
           <div>
-            <h3 className="text-yellow-400 font-semibold mb-3">
+            <h3 className="mb-3 font-semibold text-[#F6C453]">
               Hỗ trợ
             </h3>
             <ul className="space-y-2 text-sm">
-              <li><Link to="/help" className="hover:text-yellow-400">Trung tâm trợ giúp</Link></li>
-              <li><Link to="/contact" className="hover:text-yellow-400">Liên hệ</Link></li>
-              <li><Link to="/faq" className="hover:text-yellow-400">Câu hỏi thường gặp</Link></li>
+              <li><Link to="/help" className="transition hover:text-[#F6C453]">Trung tâm trợ giúp</Link></li>
+              <li><Link to="/contact" className="transition hover:text-[#F6C453]">Liên hệ</Link></li>
+              <li><Link to="/faq" className="transition hover:text-[#F6C453]">Câu hỏi thường gặp</Link></li>
             </ul>
           </div>
 
           {/* ĐIỀU KHOẢN */}
           <div>
-            <h3 className="text-yellow-400 font-semibold mb-3">
+            <h3 className="mb-3 font-semibold text-[#F6C453]">
               Điều khoản
             </h3>
             <ul className="space-y-2 text-sm">
-              <li><Link to="/terms" className="hover:text-yellow-400">Điều khoản sử dụng</Link></li>
-              <li><Link to="/privacy" className="hover:text-yellow-400">Chính sách bảo mật</Link></li>
-              <li><Link to="/payment" className="hover:text-yellow-400">Quy định thanh toán</Link></li>
+              <li><Link to="/terms" className="transition hover:text-[#F6C453]">Điều khoản sử dụng</Link></li>
+              <li><Link to="/privacy" className="transition hover:text-[#F6C453]">Chính sách bảo mật</Link></li>
+              <li><Link to="/payment-policy" className="transition hover:text-[#F6C453]">Quy định thanh toán</Link></li>
             </ul>
           </div>
         </div>
       </div>
 
-      {/* SOCIAL + CONTACT */}
-      <div className="border-t border-gray-700">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
-          
+      {/* CONTACT + REPO */}
+      <div className="border-t border-[#2B3444]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-sm md:flex-row">
           <div>
-            <span className="text-yellow-400">Địa chỉ:</span> 12 Nguyễn Văn
-            Bảo, Quận Gò Vấp, TP.HCM
+            <span className="text-[#F6C453]">Địa chỉ:</span> Quận Gò Vấp, TP.HCM
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link to="/facebook" className="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center hover:bg-yellow-400 hover:text-black cursor-pointer">f</Link>
-            <Link to="/twitter" className="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center hover:bg-yellow-400 hover:text-black cursor-pointer">X</Link>
-            <Link to="/youtube" className="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center hover:bg-yellow-400 hover:text-black cursor-pointer">▶</Link>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/nhocbinhbo99/Book_Ticket_Movies"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-[#2B3444] bg-[#171D29] px-4 py-1.5 text-xs font-medium text-white transition hover:border-[#F6C453] hover:text-[#F6C453]"
+            >
+              GitHub · nhocbinhbo99
+            </a>
           </div>
 
           <div>
-            <span className="text-yellow-400">Email:</span> adam@gmail.com
+            <span className="text-[#F6C453]">Email:</span> support@ticketflix.vn
           </div>
         </div>
       </div>
 
       {/* BOTTOM */}
-      <div className="text-center text-xs text-gray-500 pb-4">
-        ticketflix.me
+      <div className="pb-5 text-center text-xs text-gray-500">
+        © {new Date().getFullYear()} TicketFlix · Portfolio project by nhocbinhbo99
       </div>
     </footer>
   );

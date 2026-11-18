@@ -82,7 +82,7 @@ function Banner() {
   const nextMovie = movies[nextIndex];
 
   return (
-    <div className="relative w-full h-[600px] overflow-hidden bg-black">
+    <div className="relative h-[460px] w-full overflow-hidden bg-[#0D1017] sm:h-[520px]">
       
       {/* Main Container */}
       <div className="relative w-full h-full">
@@ -122,110 +122,92 @@ function Banner() {
         )}
 
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0D1017] via-[#0D1017]/75 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0D1017] via-transparent to-transparent" />
       </div>
 
       {/* Content */}
-      <div className="absolute inset-0 z-20 flex items-center px-16 text-white">
+      <div className="absolute inset-0 z-20 flex items-center px-12 text-white sm:px-16">
         <div className={`max-w-xl transition-all duration-700 delay-200 ${
           isTransitioning ? "animate-fadeOut" : "animate-fadeIn"
         }`}>
           
-          {/* Badge - NHỎ HƠN */}
-          <div className="inline-flex items-center gap-2 bg-red-600/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-semibold mb-3 shadow-lg">
-            <span className="w-1.5 h-1.5 bg-yellow-400 rounded-full animate-pulse"></span>
-            ĐANG CHIẾU HOT
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#F6C453]/30 bg-[#0D1017]/80 px-3 py-1 text-xs font-semibold text-[#F6C453] backdrop-blur-sm">
+            Đang chiếu tại rạp
           </div>
 
-          {/* Title - NHỎ HƠN */}
-          <h1 className="text-3xl md:text-5xl font-bold leading-tight mb-3 drop-shadow-2xl">
+          <h1 className="mb-3 text-2xl font-bold leading-tight drop-shadow-xl sm:text-4xl md:text-5xl">
             {currentMovie.title}
           </h1>
 
-          {/* Info Row - NHỎ HƠN */}
-          <div className="flex flex-wrap items-center gap-2 mt-3">
-            <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full">
-              <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-              <span className="font-bold text-white text-base">{currentMovie.vote_average?.toFixed(1)}</span>
-              <span className="text-gray-300 text-xs">/10</span>
-            </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {currentMovie.vote_average > 0 && (
+              <div className="flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs backdrop-blur-sm">
+                <svg className="h-3.5 w-3.5 text-[#F6C453]" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span className="font-bold text-white">{currentMovie.vote_average.toFixed(1)}/10</span>
+              </div>
+            )}
 
-            <div className="bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full text-xs">
-              📅 {new Date(currentMovie.release_date).getFullYear()}
-            </div>
+            {currentMovie.release_date && (
+              <div className="rounded-full bg-black/60 px-2.5 py-1 text-xs backdrop-blur-sm">
+                {new Date(currentMovie.release_date).getFullYear()}
+              </div>
+            )}
 
-            <div className="bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full text-xs">
-              🎬 2D • 3D • IMAX
-            </div>
-            
-            <div className="bg-black/50 backdrop-blur-sm px-2 py-1 rounded-full text-xs">
-              ⏱️ {currentMovie.runtime || "120"} phút
-            </div>
+            {currentMovie.runtime > 0 && (
+              <div className="rounded-full bg-black/60 px-2.5 py-1 text-xs backdrop-blur-sm">
+                {currentMovie.runtime} phút
+              </div>
+            )}
           </div>
 
-          {/* Overview - NHỎ HƠN */}
-          <p className="mt-3 text-gray-200 line-clamp-3 text-sm leading-relaxed drop-shadow-md">
+          <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-gray-200 drop-shadow-md sm:line-clamp-3">
             {currentMovie.overview}
           </p>
 
-          {/* Buttons - NHỎ HƠN */}
-          <div className="mt-5 flex gap-3">
-            <Link to={`/movie/${currentMovie.id}`}>
-              <button className="group relative bg-gradient-to-r from-yellow-500 to-red-500 px-6 py-2.5 rounded-full font-semibold text-sm hover:shadow-2xl transition-all duration-300 transform hover:scale-105 overflow-hidden">
-                <span className="relative z-10 flex items-center gap-1.5">
-                  🎫 ĐẶT VÉ NGAY
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-yellow-600 to-red-600 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-              </button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              to={`/movie/ticketbooking/${currentMovie.id}`}
+              className="rounded-full bg-[#F6C453] px-6 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
+            >
+              Xem suất chiếu
             </Link>
 
-            <Link to={`/movie/${currentMovie.id}`}>
-              <button className="group border border-white px-6 py-2.5 rounded-full font-semibold text-sm hover:bg-white hover:text-black transition-all duration-300 transform hover:scale-105 backdrop-blur-sm">
-                <span className="flex items-center gap-1.5">
-                  ▶ XEM TRAILER
-                </span>
-              </button>
+            <Link
+              to={`/movie/${currentMovie.id}`}
+              className="rounded-full border border-white/60 bg-black/30 px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white hover:text-[#0D1017]"
+            >
+              Chi tiết phim
             </Link>
-          </div>
-
-          {/* Showtimes - NHỎ HƠN */}
-          <div className="mt-5 pt-3 border-t border-white/20">
-            <p className="text-xs text-gray-300 mb-2 flex items-center gap-1.5">
-              <span>🎟️ SUẤT CHIẾU HÔM NAY:</span>
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {["10:00", "13:30", "16:45", "19:30", "22:15"].map((time) => (
-                <span key={time} className="bg-white/10 hover:bg-yellow-500 hover:text-black px-2.5 py-1 rounded-full text-xs cursor-pointer transition-all duration-300">
-                  {time}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
       </div>
 
       {/* Navigation Arrows */}
       <button
+        type="button"
+        aria-label="Phim trước"
         onClick={handlePrev}
         onMouseEnter={stopAutoSlide}
         onMouseLeave={startAutoSlide}
-        className="absolute left-6 top-1/2 -translate-y-1/2 z-30 bg-black/40 hover:bg-black/70 text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 backdrop-blur-sm group"
+        className="group absolute left-3 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/80 sm:left-5"
       >
-        <svg className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-5 w-5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
         </svg>
       </button>
 
       <button
+        type="button"
+        aria-label="Phim tiếp theo"
         onClick={handleNext}
         onMouseEnter={stopAutoSlide}
         onMouseLeave={startAutoSlide}
-        className="absolute right-6 top-1/2 -translate-y-1/2 z-30 bg-black/40 hover:bg-black/70 text-white w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 backdrop-blur-sm group"
+        className="group absolute right-3 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/80 sm:right-5"
       >
-        <svg className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-5 w-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
       </button>
@@ -233,7 +215,7 @@ function Banner() {
       {/* Progress Bar */}
       <div className="absolute bottom-0 left-0 right-0 z-30 h-1 bg-white/20">
         <div 
-          className="h-full bg-gradient-to-r from-yellow-500 to-red-500 transition-all duration-[5000ms] linear"
+          className="linear h-full bg-[#F6C453] transition-all duration-[5000ms]"
           style={{ 
             width: isTransitioning ? "0%" : "100%",
             transition: isTransitioning ? "none" : "width 5000ms linear"
@@ -242,19 +224,21 @@ function Banner() {
       </div>
 
       {/* Dots */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 gap-2">
         {movies.map((_, index) => (
           <button
+            type="button"
             key={index}
+            aria-label={`Chọn slide ${index + 1}`}
             onClick={() => goToSlide(index)}
             onMouseEnter={stopAutoSlide}
             onMouseLeave={startAutoSlide}
-            className="group relative"
+            className="group relative p-1"
           >
-            <div className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+            <div className={`h-1.5 rounded-full transition-all duration-300 ${
               index === currentIndex
-                ? "w-6 bg-yellow-500"
-                : "bg-white/50 group-hover:bg-white/80"
+                ? "w-6 bg-[#F6C453]"
+                : "w-1.5 bg-white/50 group-hover:bg-white/80"
             }`} />
           </button>
         ))}

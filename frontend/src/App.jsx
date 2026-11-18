@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -17,11 +18,30 @@ import MyTicketDetail from "./pages/MyTicketDetail";
 import ProfilePage from "./pages/ProfilePage";
 import PaymentResult from "./pages/PaymentResult";
 import Favorites from "./pages/Favorites";
+import {
+  ContactPage,
+  FaqPage,
+  HelpPage,
+  PaymentPolicyPage,
+  PrivacyPage,
+  TermsPage,
+} from "./pages/SupportPages";
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname, search]);
+
+  return null;
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <div className="relative z-10 min-h-screen text-white bg-black">
+      <ScrollToTop />
+      <div className="relative z-10 min-h-screen bg-[#0D1017] text-white">
         {/* Background Light Effect */}
         <div className="fixed inset-0 z-0 pointer-events-none">
           <LightRays
@@ -49,6 +69,12 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/payment-result" element={<PaymentResult />} />
+          <Route path="/help" element={<HelpPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/payment-policy" element={<PaymentPolicyPage />} />
         </Routes>
         <Footer />
         <FloatingContact />
