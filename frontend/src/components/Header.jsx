@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
+import { Menu, Search, X } from "lucide-react";
 import logo from "../assets/logo.png";
 import { searchMovies } from "../utils/searchMovies";
 import { useAuth } from "../context/AuthContext";
@@ -80,72 +81,82 @@ function Header() {
   };
 
   const navItems = [
-    { path: "/", name: "Trang chủ", icon: "" },
-    { path: "/movie", name: "Phim", icon: "" },
-    { path: "/news", name: "Tin điện ảnh", icon: "" },
-    { path: "/ticket", name: "Vé của tôi", icon: "" },
+    { path: "/", name: "Trang chủ" },
+    { path: "/movie", name: "Phim" },
+    { path: "/news", name: "Tin điện ảnh" },
+    { path: "/ticket", name: "Vé của tôi" },
   ];
+
+  const isNavActive = (itemPath) => {
+    if (itemPath === "/") return pathname === "/";
+    return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+  };
 
   return (
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled
-        ? "bg-black/95 backdrop-blur-md shadow-2xl"
-        : "bg-gradient-to-b from-black/80 to-transparent"
-        }`}
+      className={`fixed top-0 z-50 w-full transition-all duration-300 ${
+        scrolled
+          ? "border-b border-[#2B3444] bg-[#0D1017]/95 shadow-xl backdrop-blur-md"
+          : "bg-gradient-to-b from-[#0D1017]/90 to-transparent"
+      }`}
     >
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 md:py-4">
-        <div className="flex items-center justify-between">
+      <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 md:py-3.5">
+        <div className="flex items-center justify-between gap-4">
 
           {/* LOGO */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="relative">
-              <img src={logo} className="w-10 h-10 object-contain transition-transform duration-300 group-hover:scale-110" alt="Logo" />
-              <div className="absolute inset-0 bg-yellow-400 rounded-full blur-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300" />
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-white to-yellow-400 bg-clip-text text-transparent group-hover:from-yellow-400 group-hover:to-white transition-all duration-300">
-              TicketFlix
+          <Link to="/" className="group flex shrink-0 items-center gap-2.5">
+            <img
+              src={logo}
+              className="h-9 w-9 object-contain transition-transform duration-200 group-hover:scale-105"
+              alt="TicketFlix Logo"
+            />
+            <span className="text-xl font-bold tracking-tight text-white">
+              Ticket<span className="text-[#F6C453]">Flix</span>
             </span>
           </Link>
 
           {/* DESKTOP MENU */}
-          <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className="relative px-4 py-2 text-gray-300 hover:text-yellow-400 transition-colors duration-300 group"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="text-lg">{item.icon}</span>
-                  <span className="font-medium">{item.name}</span>
-                </span>
-                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-yellow-500 to-red-500 group-hover:w-full transition-all duration-300" />
-              </Link>
-            ))}
+          <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
+            {navItems.map((item) => {
+              const active = isNavActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[#F6C453]/10 text-[#F6C453]"
+                      : "text-white/75 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <span>{item.name}</span>
+                  <span
+                    className={`absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-[#F6C453] transition-opacity duration-200 ${
+                      active ? "opacity-100" : "opacity-0"
+                    }`}
+                  />
+                </Link>
+              );
+            })}
           </nav>
 
           {/* RIGHT SECTION */}
           <div className="flex items-center gap-3 md:gap-4">
 
             {/* SEARCH BAR - Desktop */}
-            <div ref={searchRef} className="hidden md:block relative">
-              <div className={`relative transition-all duration-300 ${isSearchOpen ? "w-80" : "w-64"}`}>
+            <div ref={searchRef} className="relative hidden md:block">
+              <div className={`relative transition-all duration-200 ${isSearchOpen ? "w-72 lg:w-80" : "w-56 lg:w-64"}`}>
                 <input
                   type="text"
                   value={search}
                   onChange={handleSearch}
                   onFocus={() => setIsSearchOpen(true)}
                   placeholder="Tìm phim..."
-                  className="w-full bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 pl-10 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500 focus:bg-black/50 transition-all duration-300"
+                  aria-label="Tìm kiếm phim"
+                  className="w-full rounded-full border border-[#2B3444] bg-[#171D29]/90 px-4 py-2 pl-9 text-sm text-white placeholder-white/45 transition focus:border-[#F6C453] focus:bg-[#171D29] focus:outline-none"
                 />
-                <svg
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
               </div>
 
               {/* SEARCH RESULTS DROPDOWN */}
@@ -202,40 +213,41 @@ function Header() {
             {/* USER MENU */}
             <div className="relative hidden md:block">
               {isLoggedIn ? (
-                // ── Đã đăng nhập: icon + tên → /profile ──
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2.5 group"
+                  aria-current={pathname === "/profile" ? "page" : undefined}
+                  className={`group flex items-center gap-2.5 rounded-full border px-2 py-1 pr-3 transition ${
+                    pathname === "/profile"
+                      ? "border-[#F6C453]/60 bg-[#F6C453]/10"
+                      : "border-[#2B3444] bg-[#171D29] hover:border-[#F6C453]/50"
+                  }`}
                 >
-                  <div className="bg-gradient-to-r from-yellow-500 to-red-500 p-0.5 rounded-full
-                                  group-hover:shadow-lg group-hover:scale-105 transition-all duration-300">
-                    <div className="bg-gray-800 w-9 h-9 rounded-full flex items-center justify-center overflow-hidden">
-                      {user?.avatar ? (
-                        <img src={user.avatar} alt={user.fullName} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-yellow-400 font-bold text-sm">
-                          {user?.fullName?.charAt(0)?.toUpperCase() || "U"}
-                        </span>
-                      )}
-                    </div>
+                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[#F6C453]/60 bg-[#0D1017]">
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={user.fullName} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-xs font-bold text-[#F6C453]">
+                        {user?.fullName?.charAt(0)?.toUpperCase() || "U"}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-sm font-medium text-white/90 group-hover:text-yellow-400 transition-colors max-w-[100px] truncate">
+                  <span className="max-w-[100px] truncate text-sm font-medium text-white group-hover:text-[#F6C453]">
                     {user?.fullName?.split(" ").slice(-1)[0] || user?.email?.split("@")[0]}
                   </span>
                 </Link>
               ) : (
-                // ── Chưa đăng nhập: nút pill → /account ──
                 <Link
                   to="/account"
-                  className="px-4 py-2 rounded-full border border-yellow-500/50 text-yellow-400
-                             hover:bg-yellow-500/10 font-medium text-sm transition-all duration-300
-                             hover:border-yellow-400 whitespace-nowrap"
+                  className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                    pathname === "/account"
+                      ? "border-[#F6C453] bg-[#F6C453] text-[#0D1017]"
+                      : "border-[#F6C453]/60 text-[#F6C453] hover:bg-[#F6C453]/10"
+                  }`}
                 >
                   Đăng nhập / Đăng ký
                 </Link>
               )}
             </div>
-
 
             {/* MOBILE MENU BUTTON */}
             <button
@@ -243,15 +255,9 @@ function Header() {
               aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="rounded-lg bg-white/10 p-2 transition-colors hover:bg-white/20 md:hidden"
+              className="rounded-lg border border-[#2B3444] bg-[#171D29] p-2 text-white transition hover:border-[#F6C453]/50 md:hidden"
             >
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {mobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
@@ -259,43 +265,46 @@ function Header() {
         {/* MOBILE MENU */}
         {mobileMenuOpen && (
           <div className="mt-3 space-y-2 rounded-2xl border border-[#2B3444] bg-[#0D1017] p-4 shadow-2xl md:hidden">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 transition-all duration-300 group"
-              >
-                <span className="text-xl">{item.icon}</span>
-                <span className="text-white font-medium group-hover:text-yellow-400 transition-colors">
-                  {item.name}
-                </span>
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = isNavActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
+                    active
+                      ? "border border-[#F6C453]/40 bg-[#F6C453]/10 font-semibold text-[#F6C453]"
+                      : "bg-[#171D29] text-white/85 hover:bg-white/5"
+                  }`}
+                >
+                  <span>{item.name}</span>
+                  {active && <span className="h-2 w-2 rounded-full bg-[#F6C453]" />}
+                </Link>
+              );
+            })}
             {/* Mobile Auth */}
             <Link
               to={isLoggedIn ? "/profile" : "/account"}
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-yellow-500/40 bg-yellow-500/10 hover:bg-yellow-500/20 transition-all duration-300"
+              className="flex items-center justify-center rounded-xl bg-[#F6C453] px-4 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
             >
-              <span className="text-white font-semibold text-sm">
-                {isLoggedIn ? "Tài khoản" : "Đăng nhập / Đăng ký"}
-              </span>
+              {isLoggedIn ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
             </Link>
 
             {/* Mobile Search */}
-            <div className="px-4 pt-2">
+            <div className="pt-2">
               <div className="relative">
                 <input
                   type="text"
                   value={search}
                   onChange={handleSearch}
                   placeholder="Tìm phim..."
-                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 pl-10 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+                  aria-label="Tìm kiếm phim trên di động"
+                  className="w-full rounded-xl border border-[#2B3444] bg-[#171D29] px-4 py-3 pl-10 text-sm text-white placeholder-white/45 focus:border-[#F6C453] focus:outline-none"
                 />
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
               </div>
             </div>
           </div>
