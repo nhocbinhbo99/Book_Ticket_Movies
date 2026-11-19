@@ -409,7 +409,7 @@ export default function ProfilePage() {
               label="Địa chỉ Email"
               value={user?.email}
               editing={false}
-              placeholder="—"
+              placeholder="-"
               readOnly
             />
             <InfoRow

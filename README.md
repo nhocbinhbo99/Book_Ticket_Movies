@@ -1,4 +1,4 @@
-# TicketFlix — Nền tảng đặt vé xem phim trực tuyến
+# TicketFlix - Nền tảng đặt vé xem phim trực tuyến
 
 **TicketFlix** là ứng dụng web full-stack (MERN + Socket.IO) cho phép người dùng tra cứu phim đang chiếu / sắp chiếu, xem lịch chiếu theo ngày, chọn ghế theo thời gian thực, thanh toán qua **VietQR (Napas 247)** và nhận **vé điện tử kèm mã QR**.
 

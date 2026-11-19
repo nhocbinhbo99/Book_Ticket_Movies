@@ -198,7 +198,7 @@ function Account() {
           <div className="relative overflow-hidden rounded-3xl border border-[#2B3444] bg-[#171D29] shadow-2xl">
             <div className="grid grid-cols-1 lg:grid-cols-2">
 
-              {/* ───── LEFT — Billboard (below form on mobile) ───── */}
+              {/* ───── LEFT - Billboard (below form on mobile) ───── */}
               <motion.div layout className="relative order-2 min-h-[220px] lg:order-1 lg:min-h-[600px]">
                 <img
                   src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80"
@@ -235,7 +235,7 @@ function Account() {
                 </div>
               </motion.div>
 
-              {/* ───── RIGHT — Form (first on mobile) ───── */}
+              {/* ───── RIGHT - Form (first on mobile) ───── */}
               <div className="order-1 flex items-center justify-center bg-[#171D29] px-5 py-8 md:px-8 lg:order-2 lg:px-10">
                 <motion.div
                   layout
@@ -424,7 +424,7 @@ function Account() {
                           </button>
                         </div>
 
-                        {/* Confirm Password — signup only */}
+                        {/* Confirm Password - signup only */}
                         {!isLogin && (
                           <motion.div
                             initial={{ opacity: 0, y: 8 }}
@@ -508,7 +508,7 @@ function Account() {
                           <div className="h-px flex-1 bg-white/20" />
                         </div>
 
-                        {/* Google Button — hoạt động thật */}
+                        {/* Google Button - hoạt động thật */}
                         <button
                           type="button"
                           onClick={() => googleLogin()}

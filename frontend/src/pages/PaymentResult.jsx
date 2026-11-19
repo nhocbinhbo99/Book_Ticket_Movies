@@ -28,7 +28,7 @@ export default function PaymentResult() {
         } else if (data.status === "CANCELLED" || data.paymentStatus === "FAILED") {
           setStatus("failed");
         } else {
-          // Booking is still PENDING — use MoMo redirect resultCode as hint
+          // Booking is still PENDING - use MoMo redirect resultCode as hint
           if (resultCode !== null) {
             setStatus(resultCode === "0" ? "success" : "failed");
           } else {

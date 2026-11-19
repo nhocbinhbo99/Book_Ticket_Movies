@@ -1,6 +1,6 @@
-# Changelog — TicketFlix Portfolio Upgrade
+# Changelog - TicketFlix Portfolio Upgrade
 
-## [2026-11-19] — Đổi mới toàn diện hệ thống UI/UX (Cinema Design System)
+## [2026-11-19] - Đổi mới toàn diện hệ thống UI/UX (Cinema Design System)
 
 - **Typography & Global Tokens (`index.html`, `index.css`):** Tích hợp font **Be Vietnam Pro** chuẩn tiếng Việt, thiết lập bảng màu rạp chiếu phim đồng nhất (`#0D1017` nền chính, `#171D29` thẻ/surface, `#2B3444` viền, `#F6C453` điểm nhấn vàng kim).
 - **Floating Support Widget (`FloatingContact.jsx`):** Thay thế nút nổi tím neon + emoji `💬` bằng menu trợ giúp tối giản (`Headset`, `HelpCircle`, `MessageSquare`, `Mail`) dẫn trực tiếp tới `/help`, `/faq`, `/contact` và tránh đè lên thanh thanh toán mobile.
@@ -9,7 +9,7 @@
 - **Vé của tôi & Chi tiết vé (`Tickets.jsx`, `MyTicketDetail.jsx`, `PaymentResult.jsx`):** Thiết kế lại giao diện vé điện tử dạng thẻ boarding pass có đường cắt vé, khôi phục danh sách chip ghế đã đặt, chuẩn hóa toàn bộ nhãn tiếng Việt (bỏ `"My Tickets"`, `"Screen"`, `"BookingFlix"`, sửa `"Xuất chiếu"` → `"Suất chiếu"`).
 - **Hồ sơ cá nhân & Tài khoản (`ProfilePage.jsx`, `Account.jsx`):** Thay thế toàn bộ 12+ emoji và các mảng màu neon xanh/tím/hồng bằng icon `lucide-react` và bảng màu `#0D1017` / `#171D29` / `#F6C453`; đạt **0 lỗi / 0 cảnh báo ESLint** trên toàn bộ frontend.
 
-## [2026-11-19] — Hoàn thiện luồng đặt vé, thanh toán VietQR & nâng cấp UI/UX
+## [2026-11-19] - Hoàn thiện luồng đặt vé, thanh toán VietQR & nâng cấp UI/UX
 
 ### Thanh toán VietQR & Vé điện tử QR (Backend & Frontend)
 - Thay thế luồng MoMo Sandbox bằng **VietQR (Napas 247)** + đối soát đơn hàng phía backend:

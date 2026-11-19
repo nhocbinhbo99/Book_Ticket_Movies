@@ -34,7 +34,7 @@ function AboutUs() {
             Giới thiệu dự án
           </p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-            TicketFlix — Nền tảng đặt vé xem phim trực tuyến
+            TicketFlix - Nền tảng đặt vé xem phim trực tuyến
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/75 sm:text-base">
             TicketFlix là dự án cá nhân được xây dựng và nâng cấp bởi{" "}

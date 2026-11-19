@@ -516,7 +516,7 @@ export default function PaymentPage() {
                     {isSubmitting
                       ? "Đang xác nhận…"
                       : paymentMethod === "vietqr"
-                        ? "Tôi đã chuyển khoản — Xác nhận vé"
+                        ? "Tôi đã chuyển khoản - Xác nhận vé"
                         : "Xác nhận thanh toán"}
                   </button>
                 </div>
