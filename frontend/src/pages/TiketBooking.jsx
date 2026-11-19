@@ -689,7 +689,7 @@ export default function TicketBooking() {
                       />
                       <LegendItems
                         color="bg-slate-700"
-                        label="Đã bán"
+                        label="Đã đặt"
                       />
                       <LegendItems
                         border
