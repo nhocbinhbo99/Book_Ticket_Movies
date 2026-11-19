@@ -87,7 +87,7 @@ export default function MyTicketDetail() {
 
   if (!state) {
     return (
-      <div className="min-h-screen bg-[#0D1017] px-4 pt-24 text-white sm:px-6">
+      <div className="min-h-screen px-4 pt-24 text-white sm:px-6">
         <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center">
           <div className="w-full rounded-3xl border border-[#2B3444] bg-[#171D29] p-8 text-center">
             <Ticket className="mx-auto mb-3 h-10 w-10 text-[#F6C453]" />
@@ -109,7 +109,7 @@ export default function MyTicketDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D1017] pb-16 pt-24 text-white">
+    <div className="min-h-screen pb-16 pt-24 text-white">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Header */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">

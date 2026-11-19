@@ -98,7 +98,7 @@ function Favorites() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0D1017] pt-24">
+      <div className="flex min-h-screen items-center justify-center pt-24">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-2 border-[#F6C453] border-t-transparent" />
           <p className="text-sm text-white/70">Đang tải danh sách yêu thích…</p>
@@ -108,7 +108,7 @@ function Favorites() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D1017] px-4 pb-16 pt-24 text-white sm:px-6">
+    <div className="min-h-screen px-4 pb-16 pt-24 text-white sm:px-6">
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">

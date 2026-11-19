@@ -394,7 +394,7 @@ function Movie() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#0D1017]">
+    <div className="min-h-screen overflow-x-clip">
 
       {/* VIDEO HERO SECTION (compact on mobile) */}
       <div className="relative h-[210px] w-full overflow-hidden sm:h-[320px]">

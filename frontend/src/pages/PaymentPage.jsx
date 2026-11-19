@@ -214,7 +214,7 @@ export default function PaymentPage() {
 
   if (!state) {
     return (
-        <div className="min-h-screen bg-[#06070d] text-white flex items-center justify-center px-6">
+        <div className="min-h-screen text-white flex items-center justify-center px-6">
           <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl">
             <h1 className="text-3xl font-bold">Không có dữ liệu đặt vé</h1>
             <p className="mt-3 text-white/70">
@@ -233,7 +233,7 @@ export default function PaymentPage() {
 
   if (!authLoading && !authToken) {
     return (
-        <div className="min-h-screen bg-[#06070d] text-white flex items-center justify-center px-6">
+        <div className="min-h-screen text-white flex items-center justify-center px-6">
           <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl">
             <h1 className="text-3xl font-bold">Vui lòng đăng nhập để đặt vé</h1>
             <p className="mt-3 text-white/70">
@@ -251,7 +251,7 @@ export default function PaymentPage() {
   }
 
   return (
-      <div className="min-h-screen bg-[#0D1017] text-white">
+      <div className="min-h-screen text-white">
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
           {/* Header */}
           <div className="mb-8 rounded-[28px] border border-white/10 bg-gradient-to-r from-[#1b2033] via-[#151a2c] to-[#0f1322] p-6 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">

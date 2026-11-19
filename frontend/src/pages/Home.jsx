@@ -107,7 +107,7 @@ function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D1017]">
+    <div className="min-h-screen">
       <Banner />
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">

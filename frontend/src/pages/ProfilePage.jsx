@@ -251,7 +251,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1017] px-4 pb-16 pt-24 text-white sm:px-6">
+    <div className="min-h-screen px-4 pb-16 pt-24 text-white sm:px-6">
       <input
         ref={fileRef}
         type="file"

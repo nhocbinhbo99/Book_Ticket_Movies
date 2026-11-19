@@ -142,7 +142,7 @@ function MovieDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D1017]">
+    <div className="min-h-screen">
     {/* BACKDROP BANNER */}
 <div
   className="relative h-[420px] bg-cover bg-center bg-no-repeat sm:h-[520px]"

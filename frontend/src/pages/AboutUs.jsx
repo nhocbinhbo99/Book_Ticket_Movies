@@ -26,7 +26,7 @@ function AboutUs() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0D1017] px-4 py-10 text-white sm:px-6">
+    <div className="min-h-screen px-4 py-10 text-white sm:px-6">
       <div className="mx-auto max-w-5xl space-y-8">
         {/* Hero */}
         <section className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-7 sm:p-10">

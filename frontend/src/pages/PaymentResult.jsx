@@ -50,7 +50,7 @@ export default function PaymentResult() {
   }, [orderId, resultCode]);
 
   return (
-    <div className="min-h-screen bg-[#06070d] text-white flex items-center justify-center px-6">
+    <div className="min-h-screen text-white flex items-center justify-center px-6">
       <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl">
         {status === "loading" && (
           <>

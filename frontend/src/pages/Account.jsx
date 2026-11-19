@@ -192,7 +192,7 @@ function Account() {
 
 
   return (
-    <div className="min-h-screen bg-[#0D1017] text-white">
+    <div className="min-h-screen text-white">
       <main className="w-full">
         <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-24 md:px-6 md:pt-28">
           <div className="relative overflow-hidden rounded-3xl border border-[#2B3444] bg-[#171D29] shadow-2xl">
