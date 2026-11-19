@@ -7,7 +7,7 @@ import {
   createVietQROrder,
   confirmVietQROrder,
 } from "../controllers/paymentControllers.js";
-import { optionalAuth, requireAuth } from "../middleware/authMiddleware.js";
+import { optionalAuth, protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -36,8 +36,8 @@ const callbackLimiter = rateLimit({
 });
 
 // VietQR payment routes (Napas 247 + backend reconciliation)
-router.post("/create-vietqr-order", createOrderLimiter, requireAuth, createVietQROrder);
-router.post("/confirm-vietqr/:orderCode", createOrderLimiter, requireAuth, confirmVietQROrder);
+router.post("/create-vietqr-order", createOrderLimiter, protect, createVietQROrder);
+router.post("/confirm-vietqr/:orderCode", createOrderLimiter, protect, confirmVietQROrder);
 
 // Create a MoMo payment order (user must be logged in for booking association)
 router.post("/create-momo-order", createOrderLimiter, optionalAuth, createMomoOrder);
