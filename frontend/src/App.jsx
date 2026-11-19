@@ -41,8 +41,8 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <div className="relative z-10 min-h-screen bg-[#0D1017] text-white">
-        {/* Background Light Effect */}
+      <div className="relative min-h-screen bg-[#0D1017] text-white">
+        {/* Background Light Effect (behind all page content) */}
         <div className="fixed inset-0 z-0 pointer-events-none">
           <LightRays
             raysOrigin="top-center"
@@ -54,30 +54,32 @@ function App() {
             mouseInfluence={0.1}
           />
         </div>
-        <Header />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/movie" element={<Movie />} />
-          <Route path="/movie/:id" element={<MovieDetail />} />
-          <Route path="/movie/ticketbooking/:id" element={<TicketBooking />} />
-          <Route path="/ticket" element={<Tickets />} />
-          <Route path="/about" element={<AboutUs />} />
-          <Route path="/payment" element={<PaymentPage />} />
-          <Route path="/news" element={<CinemaNews />} />
-          <Route path="/my-ticket-detail" element={<MyTicketDetail />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/favorites" element={<Favorites />} />
-          <Route path="/payment-result" element={<PaymentResult />} />
-          <Route path="/help" element={<HelpPage />} />
-          <Route path="/faq" element={<FaqPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/payment-policy" element={<PaymentPolicyPage />} />
-        </Routes>
-        <Footer />
-        <FloatingContact />
+        <div className="relative z-10">
+          <Header />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/movie" element={<Movie />} />
+            <Route path="/movie/:id" element={<MovieDetail />} />
+            <Route path="/movie/ticketbooking/:id" element={<TicketBooking />} />
+            <Route path="/ticket" element={<Tickets />} />
+            <Route path="/about" element={<AboutUs />} />
+            <Route path="/payment" element={<PaymentPage />} />
+            <Route path="/news" element={<CinemaNews />} />
+            <Route path="/my-ticket-detail" element={<MyTicketDetail />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/favorites" element={<Favorites />} />
+            <Route path="/payment-result" element={<PaymentResult />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/faq" element={<FaqPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/payment-policy" element={<PaymentPolicyPage />} />
+          </Routes>
+          <Footer />
+          <FloatingContact />
+        </div>
       </div>
     </BrowserRouter>
   );

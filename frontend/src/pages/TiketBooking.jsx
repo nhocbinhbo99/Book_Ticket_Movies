@@ -607,9 +607,8 @@ export default function TicketBooking() {
                                 {showtime.startTimeLabel}-
                                 {showtime.endTimeLabel}
                               </span>
-                              <span className="mt-2 block text-sm opacity-70">
-                                {showtime.screenId || showtime.room?.screenId || "SCREEN"} /{" "}
-                                {showtime.roomName || showtime.room?.name || showtime.screenName || "Room"}
+                              <span className="mt-2 block text-xs opacity-75">
+                                {showtime.roomName || showtime.room?.name || showtime.screenName || "Phòng chiếu"}
                               </span>
                             </button>
                           );
@@ -628,7 +627,7 @@ export default function TicketBooking() {
                 </span>
               </div>
 
-              <div className="mt-5 flex min-h-[360px] flex-col items-center justify-center gap-6 rounded-2xl bg-[#0D1017]/80 p-3 sm:p-5 xl:flex-row xl:items-start">
+              <div className="mt-5 flex min-h-[340px] flex-col items-center justify-center gap-6 rounded-2xl bg-[#0D1017]/80 p-3 sm:p-5">
                 {!selectedShowtime ? (
                   <div className="max-w-md py-12 text-center text-white/65">
                     <h3 className="text-lg font-bold text-white sm:text-xl">
@@ -656,7 +655,7 @@ export default function TicketBooking() {
                   </div>
                 ) : activeSeatData ? (
                   <>
-                    <div className="w-full min-w-0 flex-1">
+                    <div className="w-full min-w-0">
                       <SeatRealtime
                         setSelectedSeat={setSelectedSeat}
                         selectedSeat={selectedSeat}
@@ -683,36 +682,49 @@ export default function TicketBooking() {
                         }}
                       />
                     </div>
-                    <div className="flex flex-wrap justify-center gap-3 xl:w-40 xl:shrink-0 xl:flex-col xl:justify-start">
+                    <div className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2.5 border-t border-[#2B3444] pt-4">
                       <LegendItems
-                        border={false}
-                        color="bg-red-500"
-                        label="Đã chọn"
+                        color="bg-[#F6C453]"
+                        label="Đang chọn"
                       />
                       <LegendItems
-                        border={false}
-                        color="bg-gray-300"
-                        label="Đã mua"
+                        color="bg-slate-700"
+                        label="Đã bán"
                       />
                       <LegendItems
-                        border={true}
-                        borderColor="border-green-500"
+                        border
+                        borderColor="border-emerald-500"
                         label="Thường"
+                        price={
+                          activeSeatData.prices?.standard
+                            ? formatCurrency(activeSeatData.prices.standard)
+                            : ""
+                        }
                       />
                       <LegendItems
-                        border={true}
-                        borderColor="border-red-500"
+                        border
+                        borderColor="border-rose-500"
                         label="VIP"
+                        price={
+                          activeSeatData.prices?.vip
+                            ? formatCurrency(activeSeatData.prices.vip)
+                            : ""
+                        }
                       />
                       <LegendItems
-                        color="bg-pink-500"
+                        border
+                        borderColor="border-pink-500"
                         label="Ghế đôi"
-                        border={false}
+                        price={
+                          activeSeatData.prices?.couple
+                            ? formatCurrency(activeSeatData.prices.couple)
+                            : ""
+                        }
                       />
                       <LegendItems
-                        color="bg-yellow-400"
+                        border
+                        borderColor="border-amber-400"
                         label="Đang được giữ"
-                        border={false}
                       />
                     </div>
                   </>
@@ -730,7 +742,7 @@ export default function TicketBooking() {
             </section>
           </div>
 
-          <aside className="min-w-0 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 text-white sm:p-6 lg:sticky lg:top-5 lg:self-start">
+          <aside className="min-w-0 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 text-white sm:p-6 lg:sticky lg:top-24 lg:self-start">
             <h2
               className="line-clamp-3 text-2xl font-bold leading-snug sm:text-3xl"
               title={movie.title}
