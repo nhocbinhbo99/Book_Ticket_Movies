@@ -2,7 +2,7 @@
 
 **TicketFlix** là ứng dụng web full-stack (MERN + Socket.IO) cho phép người dùng tra cứu phim đang chiếu / sắp chiếu, xem lịch chiếu theo ngày, chọn ghế theo thời gian thực, thanh toán qua **VietQR (Napas 247)** và nhận **vé điện tử kèm mã QR**.
 
-> Dự án cá nhân phát triển bởi **Hoàng Phước Thành Công** ([nhocbinhbo99](https://github.com/nhocbinhbo99/Book_Ticket_Movies)).
+> Đồ án học tập môn **ReactJS** — được nâng cấp và hoàn thiện thêm cho portfolio bởi **Hoàng Phước Thành Công** ([nhocbinhbo99](https://github.com/nhocbinhbo99/Book_Ticket_Movies)).
 
 ---
 
