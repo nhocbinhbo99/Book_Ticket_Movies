@@ -288,7 +288,16 @@ export default function MyTicketDetail() {
               <ul className="space-y-2.5 text-xs leading-5 text-white/70 sm:text-sm">
                 <li>• Vui lòng có mặt trước giờ chiếu ít nhất 15 phút.</li>
                 <li>• Vé điện tử chỉ hợp lệ cho đúng suất chiếu và vị trí ghế đã đặt.</li>
-                <li>• Mọi thắc mắc vui lòng liên hệ support@ticketflix.vn.</li>
+                <li>
+                  • Mọi thắc mắc vui lòng liên hệ{" "}
+                  <a
+                    href="mailto:congblade92@gmail.com"
+                    className="text-[#F6C453] hover:underline"
+                  >
+                    congblade92@gmail.com
+                  </a>
+                  .
+                </li>
               </ul>
 
               <div className="mt-6 grid gap-3">

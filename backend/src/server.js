@@ -12,6 +12,7 @@ import cinemasRoute from "./routes/cinemasRouters.js";
 import showtimesRoute from "./routes/showtimesRouters.js";
 import bookingsRoute from "./routes/bookingsRouters.js";
 import paymentRoute from "./routes/paymentRouters.js";
+import contactRoute from "./routes/contactRouters.js";
 import { connectDB } from "./config/db.js";
 
 // Load biến môi trường
@@ -135,6 +136,7 @@ app.use("/api/cinemas", cinemasRoute);
 app.use("/api/showtimes", showtimesRoute);
 app.use("/api/bookings", bookingsRoute);
 app.use("/api/payment", paymentRoute);
+app.use("/api/contact", contactRoute);
 
 // Connect database
 connectDB();

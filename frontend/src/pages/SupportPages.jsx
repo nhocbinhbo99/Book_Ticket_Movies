@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   CreditCard,
@@ -10,6 +11,13 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
+
+const SUPPORT_EMAIL = "congblade92@gmail.com";
+const API_URL =
+  (import.meta.env.VITE_API_URL || "").replace(/\/$/, "") ||
+  ((import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")
+    ? `${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api`
+    : "/api");
 
 function PageShell({ badge, title, subtitle, children }) {
   return (
@@ -169,20 +177,52 @@ export function FaqPage() {
 
 export function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return;
-    setSubmitted(true);
-    setForm({ name: "", email: "", message: "" });
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+    };
+    if (!payload.name || !payload.email || !payload.message) return;
+
+    setSubmitting(true);
+    setSubmitted(false);
+    setError("");
+    try {
+      const res = await fetch(`${API_URL}/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Không thể gửi tin nhắn lúc này.");
+      }
+      setSubmitted(true);
+      setForm({ name: "", email: "", message: "" });
+    } catch (err) {
+      setError(err.message || "Không thể kết nối máy chủ.");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const mailtoFallback = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    `[TicketFlix] Liên hệ từ ${form.name.trim() || "Khách hàng"}`
+  )}&body=${encodeURIComponent(
+    `${form.message.trim()}\n\nEmail phản hồi: ${form.email.trim()}`
+  )}`;
 
   return (
     <PageShell
       badge="Liên hệ"
       title="Kết nối với TicketFlix"
-      subtitle="Gửi góp ý, báo lỗi hoặc liên hệ trao đổi về dự án."
+      subtitle="Gửi góp ý, báo lỗi hoặc liên hệ hỗ trợ đặt vé."
     >
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6">
@@ -190,23 +230,20 @@ export function ContactPage() {
           <div className="space-y-3 text-sm text-white/80">
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#F6C453]" />
-              <span>Email hỗ trợ: support@ticketflix.vn</span>
+              <span>
+                Email hỗ trợ:{" "}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="font-medium text-[#F6C453] hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+              </span>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F6C453]" />
               <span>Địa chỉ: Quận Gò Vấp, TP. Hồ Chí Minh</span>
             </div>
-          </div>
-          <div className="border-t border-[#2B3444] pt-4 text-sm text-white/65">
-            Dự án cá nhân phát triển bởi{" "}
-            <a
-              href="https://github.com/nhocbinhbo99/Book_Ticket_Movies"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-[#F6C453] hover:underline"
-            >
-              github.com/nhocbinhbo99
-            </a>
           </div>
         </div>
 
@@ -219,9 +256,28 @@ export function ContactPage() {
             <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
-                <p className="font-semibold">Đã ghi nhận phản hồi!</p>
+                <p className="font-semibold">Đã gửi tin nhắn thành công!</p>
                 <p className="mt-1 text-emerald-200/80">
                   Cảm ơn bạn đã liên hệ. Chúng tôi sẽ phản hồi qua email trong thời gian sớm nhất.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+              <div>
+                <p className="font-semibold">{error}</p>
+                <p className="mt-1 text-rose-200/80">
+                  Bạn có thể gửi email trực tiếp qua{" "}
+                  <a
+                    href={mailtoFallback}
+                    className="font-semibold text-[#F6C453] underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                  .
                 </p>
               </div>
             </div>
@@ -274,9 +330,10 @@ export function ContactPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#F6C453] px-5 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
+            disabled={submitting}
+            className="w-full rounded-xl bg-[#F6C453] px-5 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Gửi tin nhắn
+            {submitting ? "Đang gửi..." : "Gửi tin nhắn"}
           </button>
         </form>
       </div>
@@ -339,7 +396,13 @@ export function PrivacyPage() {
           <h2 className="text-lg font-semibold text-white">3. Liên hệ về quyền riêng tư</h2>
           <p className="mt-1">
             Mọi yêu cầu chỉnh sửa hoặc xóa dữ liệu tài khoản vui lòng gửi về email{" "}
-            <span className="font-semibold text-[#F6C453]">support@ticketflix.vn</span>.
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="font-semibold text-[#F6C453] hover:underline"
+            >
+              {SUPPORT_EMAIL}
+            </a>
+            .
           </p>
         </section>
       </div>

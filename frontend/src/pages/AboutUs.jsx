@@ -37,9 +37,7 @@ function AboutUs() {
             TicketFlix - Nền tảng đặt vé xem phim trực tuyến
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/75 sm:text-base">
-            TicketFlix là dự án cá nhân được xây dựng và nâng cấp bởi{" "}
-            <span className="font-semibold text-white">Hoàng Phước Thành Công (nhocbinhbo99)</span>{" "}
-            nhằm mô phỏng trọn vẹn quy trình đặt vé rạp chiếu phim hiện đại: tra cứu lịch chiếu, chọn ghế theo thời gian thực, thanh toán VietQR và quản lý vé điện tử.
+            TicketFlix là nền tảng đặt vé xem phim trực tuyến được xây dựng nhằm mang đến trải nghiệm đặt vé rạp chiếu phim hiện đại: tra cứu lịch chiếu, chọn ghế theo thời gian thực, thanh toán VietQR và quản lý vé điện tử.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -85,7 +83,14 @@ function AboutUs() {
           <div>
             <h2 className="text-lg font-semibold">Thông tin liên hệ & Hỗ trợ</h2>
             <p className="mt-1 text-sm text-white/70">
-              Email: support@ticketflix.vn · Quận Gò Vấp, TP. Hồ Chí Minh
+              Email:{" "}
+              <a
+                href="mailto:congblade92@gmail.com"
+                className="font-medium text-[#F6C453] hover:underline"
+              >
+                congblade92@gmail.com
+              </a>{" "}
+              · Quận Gò Vấp, TP. Hồ Chí Minh
             </p>
           </div>
           <Link

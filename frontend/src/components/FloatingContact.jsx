@@ -57,7 +57,7 @@ const FloatingContact = () => {
               </div>
               <div>
                 <p className="font-semibold text-white">Gửi yêu cầu hỗ trợ</p>
-                <p className="text-xs text-white/60">support@ticketflix.vn</p>
+                <p className="text-xs text-white/60">congblade92@gmail.com</p>
               </div>
             </Link>
           </div>

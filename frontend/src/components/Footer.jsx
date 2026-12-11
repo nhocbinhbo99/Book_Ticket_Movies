@@ -59,33 +59,28 @@ function Footer() {
         </div>
       </div>
 
-      {/* CONTACT + REPO */}
+      {/* CONTACT */}
       <div className="border-t border-[#2B3444]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-6 text-sm md:flex-row">
           <div>
             <span className="text-[#F6C453]">Địa chỉ:</span> Quận Gò Vấp, TP.HCM
           </div>
 
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/nhocbinhbo99/Book_Ticket_Movies"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full border border-[#2B3444] bg-[#171D29] px-4 py-1.5 text-xs font-medium text-white transition hover:border-[#F6C453] hover:text-[#F6C453]"
-            >
-              GitHub · nhocbinhbo99
-            </a>
-          </div>
-
           <div>
-            <span className="text-[#F6C453]">Email:</span> support@ticketflix.vn
+            <span className="text-[#F6C453]">Email:</span>{" "}
+            <a
+              href="mailto:congblade92@gmail.com"
+              className="transition hover:text-[#F6C453] hover:underline"
+            >
+              congblade92@gmail.com
+            </a>
           </div>
         </div>
       </div>
 
       {/* BOTTOM */}
       <div className="pb-5 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} TicketFlix · Portfolio project by nhocbinhbo99
+        © {new Date().getFullYear()} TicketFlix. All rights reserved.
       </div>
     </footer>
   );
