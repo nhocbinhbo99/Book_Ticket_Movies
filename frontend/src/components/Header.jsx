@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search, Star, X } from "lucide-react";
 import logo from "../assets/logo.png";
 import { searchMovies } from "../utils/searchMovies";
 import { useAuth } from "../context/AuthContext";
@@ -124,18 +124,13 @@ function Header() {
                   key={item.path}
                   to={item.path}
                   aria-current={active ? "page" : undefined}
-                  className={`relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`rounded-full px-4 py-1.5 text-sm transition-colors duration-200 ${
                     active
-                      ? "bg-[#F6C453]/10 text-[#F6C453]"
-                      : "text-white/75 hover:bg-white/5 hover:text-white"
+                      ? "bg-white/[0.12] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                      : "font-medium text-white/70 hover:bg-white/[0.06] hover:text-white"
                   }`}
                 >
-                  <span>{item.name}</span>
-                  <span
-                    className={`absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-[#F6C453] transition-opacity duration-200 ${
-                      active ? "opacity-100" : "opacity-0"
-                    }`}
-                  />
+                  {item.name}
                 </Link>
               );
             })}
@@ -198,9 +193,13 @@ function Header() {
                             {movie.release_date?.split("-")[0] || "Sắp chiếu"}
                           </p>
                           {movie.vote_average > 0 && (
-                            <p className="mt-1 text-xs text-[#F6C453]">
-                              {movie.vote_average.toFixed(1)}/10
-                            </p>
+                            <div className="mt-1 inline-flex items-center gap-1 text-xs">
+                              <Star className="h-3 w-3 fill-[#F6C453] text-[#F6C453]" />
+                              <span className="font-semibold tabular-nums text-white">
+                                {movie.vote_average.toFixed(1)}
+                              </span>
+                              <span className="text-white/45">/10</span>
+                            </div>
                           )}
                         </div>
                       </button>
@@ -218,8 +217,8 @@ function Header() {
                   aria-current={pathname === "/profile" ? "page" : undefined}
                   className={`group flex items-center gap-2.5 rounded-full border px-2 py-1 pr-3 transition ${
                     pathname === "/profile"
-                      ? "border-[#F6C453]/60 bg-[#F6C453]/10"
-                      : "border-[#2B3444] bg-[#171D29] hover:border-[#F6C453]/50"
+                      ? "border-white/25 bg-white/[0.10]"
+                      : "border-white/10 bg-[#171D29] hover:border-white/25"
                   }`}
                 >
                   <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[#F6C453]/60 bg-[#0D1017]">
@@ -241,7 +240,7 @@ function Header() {
                   className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
                     pathname === "/account"
                       ? "border-[#F6C453] bg-[#F6C453] text-[#0D1017]"
-                      : "border-[#F6C453]/60 text-[#F6C453] hover:bg-[#F6C453]/10"
+                      : "border-white/20 bg-white/[0.06] text-white hover:border-white/35 hover:bg-white/[0.12]"
                   }`}
                 >
                   Đăng nhập / Đăng ký
@@ -275,7 +274,7 @@ function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
                     active
-                      ? "border border-[#F6C453]/40 bg-[#F6C453]/10 font-semibold text-[#F6C453]"
+                      ? "border border-white/15 bg-white/[0.10] font-semibold text-white"
                       : "bg-[#171D29] text-white/85 hover:bg-white/5"
                   }`}
                 >

@@ -215,12 +215,18 @@ function MovieDetail() {
 
             {/* Stats Row - ĐÃ SỬA: runtime thật từ API */}
             <div className="mb-4 flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-1.5 rounded-full bg-[#F6C453]/15 px-3 py-1 text-xs font-semibold text-[#F6C453]">
-                <span>
-                  {movie.vote_average > 0
-                    ? `${movie.vote_average.toFixed(1)}/10`
-                    : "Chưa có đánh giá"}
-                </span>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#171D29] px-3 py-1 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                {movie.vote_average > 0 ? (
+                  <>
+                    <Star className="h-3.5 w-3.5 fill-[#F6C453] text-[#F6C453]" />
+                    <span className="font-semibold tabular-nums text-white">
+                      {movie.vote_average.toFixed(1)}
+                    </span>
+                    <span className="text-white/45">/10</span>
+                  </>
+                ) : (
+                  <span className="font-medium text-white/60">Chưa có đánh giá</span>
+                )}
               </div>
               {movie.release_date && (
                 <div className="rounded-full border border-[#2B3444] bg-[#171D29] px-3 py-1 text-xs text-gray-300">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Star } from "lucide-react";
 import { io } from "socket.io-client";
 import LegendItems from "../components/LegendItems";
 import PaymentPopup from "../components/PaymentPopup";
@@ -499,10 +500,18 @@ export default function TicketBooking() {
               {movie.title}
             </h1>
             <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-sm text-white/85 sm:justify-start">
-              <span className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
-                {movie.vote_average > 0
-                  ? `${movie.vote_average.toFixed(1)}/10`
-                  : "Chưa có đánh giá"}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5">
+                {movie.vote_average > 0 ? (
+                  <>
+                    <Star className="h-3.5 w-3.5 fill-[#F6C453] text-[#F6C453]" />
+                    <span className="font-semibold tabular-nums text-white">
+                      {movie.vote_average.toFixed(1)}
+                    </span>
+                    <span className="text-white/45">/10</span>
+                  </>
+                ) : (
+                  <span className="text-white/60">Chưa có đánh giá</span>
+                )}
               </span>
               <span className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
                 {movie.runtime

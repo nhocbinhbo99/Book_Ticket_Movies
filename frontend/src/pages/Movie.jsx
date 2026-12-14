@@ -350,9 +350,11 @@ function Movie() {
 
             {/* Rating Badge */}
             {movie.vote_average > 0 && (
-              <div className="absolute right-12 top-3 z-10 flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-xs font-semibold text-[#F6C453] backdrop-blur-sm">
-                <Star className="h-3 w-3 fill-[#F6C453]" />
-                <span>{movie.vote_average.toFixed(1)}</span>
+              <div className="absolute right-12 top-3 z-10 flex items-center gap-1 rounded-full border border-white/10 bg-[#0D1017]/80 px-2 py-0.5 text-xs backdrop-blur-md">
+                <Star className="h-3 w-3 fill-[#F6C453] text-[#F6C453]" />
+                <span className="font-semibold tabular-nums text-white">
+                  {movie.vote_average.toFixed(1)}
+                </span>
               </div>
             )}
 
