@@ -54,29 +54,31 @@ function App() {
             mouseInfluence={0.1}
           />
         </div>
-        <div className="relative z-10">
+        <div className="relative z-10 flex min-h-screen flex-col">
           <Header />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/movie" element={<Movie />} />
-            <Route path="/movie/:id" element={<MovieDetail />} />
-            <Route path="/movie/ticketbooking/:id" element={<TicketBooking />} />
-            <Route path="/ticket" element={<Tickets />} />
-            <Route path="/about" element={<AboutUs />} />
-            <Route path="/payment" element={<PaymentPage />} />
-            <Route path="/news" element={<CinemaNews />} />
-            <Route path="/my-ticket-detail" element={<MyTicketDetail />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/payment-result" element={<PaymentResult />} />
-            <Route path="/help" element={<HelpPage />} />
-            <Route path="/faq" element={<FaqPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/payment-policy" element={<PaymentPolicyPage />} />
-          </Routes>
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/movie" element={<Movie />} />
+              <Route path="/movie/:id" element={<MovieDetail />} />
+              <Route path="/movie/ticketbooking/:id" element={<TicketBooking />} />
+              <Route path="/ticket" element={<Tickets />} />
+              <Route path="/about" element={<AboutUs />} />
+              <Route path="/payment" element={<PaymentPage />} />
+              <Route path="/news" element={<CinemaNews />} />
+              <Route path="/my-ticket-detail" element={<MyTicketDetail />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/favorites" element={<Favorites />} />
+              <Route path="/payment-result" element={<PaymentResult />} />
+              <Route path="/help" element={<HelpPage />} />
+              <Route path="/faq" element={<FaqPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/payment-policy" element={<PaymentPolicyPage />} />
+            </Routes>
+          </main>
           <Footer />
           <FloatingContact />
         </div>

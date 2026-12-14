@@ -21,7 +21,7 @@ const API_URL =
 
 function PageShell({ badge, title, subtitle, children }) {
   return (
-    <div className="min-h-screen px-4 py-10 text-white sm:px-6">
+    <div className="px-4 pb-16 pt-24 text-white sm:px-6">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
