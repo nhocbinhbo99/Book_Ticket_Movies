@@ -406,8 +406,8 @@ export default function PaymentPage() {
                 {paymentMethod === "vietqr" ? (
                   <div className="space-y-4">
                     {vietqrOrder?.expiresAt && (
-                      <div className="inline-flex items-center gap-2 rounded-full border border-[#F6C453]/30 bg-[#F6C453]/10 px-3.5 py-1.5 text-xs font-semibold text-[#F6C453]">
-                        <Clock className="h-3.5 w-3.5" />
+                      <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0D1017] px-3.5 py-1.5 text-xs font-semibold tabular-nums text-white">
+                        <Clock className="h-3.5 w-3.5 text-[#F6C453]" />
                         <span>Giữ ghế còn: {formatRemaining(remainingMs)}</span>
                       </div>
                     )}

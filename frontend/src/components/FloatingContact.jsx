@@ -24,7 +24,7 @@ const FloatingContact = () => {
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                 <HelpCircle className="h-4 w-4" />
               </div>
               <div>
@@ -38,7 +38,7 @@ const FloatingContact = () => {
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                 <MessageSquare className="h-4 w-4" />
               </div>
               <div>
@@ -52,7 +52,7 @@ const FloatingContact = () => {
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 px-3.5 py-2.5 transition hover:border-[#F6C453]/50 hover:bg-white/5"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                 <Mail className="h-4 w-4" />
               </div>
               <div>

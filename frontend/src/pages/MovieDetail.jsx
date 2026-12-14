@@ -362,7 +362,7 @@ function MovieDetail() {
                     <span>Đạo diễn</span>
                   </h3>
                   <div className="flex items-center gap-3 rounded-xl border border-[#2B3444] bg-[#0D1017]/60 p-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F6C453]/15 text-[#F6C453]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/80">
                       <User className="h-5 w-5" />
                     </div>
                     <div>

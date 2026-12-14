@@ -163,13 +163,13 @@ export default function PaymentPopup({
                       onClick={() => setSelectedMethod(method.id)}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         active
-                          ? "border-[#F6C453] bg-[#F6C453]/10"
+                          ? "border-white/30 bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                           : "border-[#2B3444] bg-white/5 hover:bg-white/10"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#F6C453]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#F6C453]">
                             <IconComponent className="h-5 w-5" />
                           </div>
                           <div>
@@ -196,7 +196,7 @@ export default function PaymentPopup({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/10 p-4 text-sm text-yellow-100">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/80">
               Sau khi nhấn{" "}
               <span className="font-semibold">“Xác nhận thanh toán”</span>, hệ
               thống sẽ chuyển bạn sang màn hình thanh toán với đầy đủ thông tin

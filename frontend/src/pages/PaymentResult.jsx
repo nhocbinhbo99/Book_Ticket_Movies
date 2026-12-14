@@ -164,9 +164,9 @@ export default function PaymentResult() {
 
         {status === "unknown" && (
           <>
-            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20">
+            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]">
               <svg
-                className="h-10 w-10 text-yellow-400"
+                className="h-10 w-10 text-[#F6C453]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

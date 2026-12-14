@@ -85,7 +85,7 @@ function StatCard(props) {
       animate="show"
       className="flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5"
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F6C453]/15 text-[#F6C453]">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <Icon className="h-6 w-6" />
       </div>
       <div>
@@ -471,7 +471,7 @@ export default function ProfilePage() {
               to={item.path}
               className="group flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 transition hover:border-[#F6C453]/50"
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                 <Icon className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">

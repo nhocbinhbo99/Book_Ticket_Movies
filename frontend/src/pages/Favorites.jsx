@@ -126,7 +126,7 @@ function Favorites() {
 
         {movies.length === 0 ? (
           <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-12 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
               <Heart className="h-7 w-7" />
             </div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">

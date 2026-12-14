@@ -535,7 +535,7 @@ export default function TicketBooking() {
                   <h2 className="text-xl font-bold sm:text-2xl">Chọn lịch chiếu</h2>
                 </div>
                 {isLoadingShowtimes && (
-                  <span className="rounded-full bg-[#F6C453]/15 px-3.5 py-1.5 text-xs font-medium text-[#F6C453]">
+                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/80">
                     Đang tải lịch chiếu…
                   </span>
                 )}
@@ -789,7 +789,7 @@ export default function TicketBooking() {
                       {selectedSeatDetails.map((seat) => (
                         <span
                           key={seat.seatCode}
-                          className="rounded-md bg-[#F6C453]/15 px-2.5 py-1 text-xs font-semibold text-[#F6C453]"
+                          className="rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
                         >
                           {seat.seatCode} · {seat.seatType}
                         </span>

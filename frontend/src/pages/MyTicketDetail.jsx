@@ -173,7 +173,7 @@ export default function MyTicketDetail() {
                       {displaySeatDetails.map((seat) => (
                         <span
                           key={seat.seatCode}
-                          className="rounded-lg bg-[#F6C453]/15 px-3 py-1.5 text-xs font-semibold text-[#F6C453]"
+                          className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold tabular-nums text-white"
                         >
                           {seat.seatCode}
                           {seat.seatType ? ` · ${seat.seatType}` : ""}

@@ -485,7 +485,7 @@ function Movie() {
         {filteredMovies.length === 0 ? (
           selectedStatus === "Yêu thích" ? (
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] py-16 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <Heart className="h-7 w-7" />
               </div>
               <h3 className="mb-2 text-xl font-bold text-white">Chưa có phim yêu thích</h3>
@@ -493,7 +493,7 @@ function Movie() {
             </div>
           ) : (
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] py-16 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                 <Film className="h-7 w-7" />
               </div>
               <h3 className="mb-2 text-xl font-bold text-white">Không tìm thấy phim phù hợp</h3>

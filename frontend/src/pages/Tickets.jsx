@@ -170,7 +170,7 @@ function Tickets() {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-28 text-white sm:px-6">
         <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-8 text-center shadow-2xl">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <Ticket className="h-7 w-7" />
           </div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
@@ -212,7 +212,7 @@ function Tickets() {
         </div>
       ) : tickets.length === 0 ? (
         <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6C453]/15 text-[#F6C453]">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <Ticket className="h-7 w-7" />
           </div>
           <h2 className="text-xl font-bold sm:text-2xl">Bạn chưa đặt vé nào</h2>
@@ -254,8 +254,8 @@ function Tickets() {
                       <span
                         className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
                           isPaid
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-amber-500/15 text-amber-300"
+                            ? "border border-emerald-400/25 bg-[#0D1017]/80 text-emerald-300"
+                            : "border border-amber-400/25 bg-[#0D1017]/80 text-amber-300"
                         }`}
                       >
                         {status}
@@ -286,7 +286,7 @@ function Tickets() {
                           seatList.map((seatCode) => (
                             <span
                               key={seatCode}
-                              className="rounded-md bg-[#F6C453]/15 px-2.5 py-1 text-xs font-semibold text-[#F6C453]"
+                              className="rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
                             >
                               {seatCode}
                             </span>

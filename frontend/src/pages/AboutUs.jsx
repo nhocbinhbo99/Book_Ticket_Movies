@@ -68,7 +68,7 @@ function AboutUs() {
                 key={item.title}
                 className="rounded-2xl border border-[#2B3444] bg-[#171D29] p-6"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F6C453]/15 text-[#F6C453]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h2 className="mt-4 text-lg font-semibold">{item.title}</h2>
