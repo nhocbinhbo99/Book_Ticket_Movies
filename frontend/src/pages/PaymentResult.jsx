@@ -28,7 +28,7 @@ export default function PaymentResult() {
         } else if (data.status === "CANCELLED" || data.paymentStatus === "FAILED") {
           setStatus("failed");
         } else {
-          // Booking is still PENDING — use MoMo redirect resultCode as hint
+          // Booking is still PENDING - use MoMo redirect resultCode as hint
           if (resultCode !== null) {
             setStatus(resultCode === "0" ? "success" : "failed");
           } else {
@@ -50,7 +50,7 @@ export default function PaymentResult() {
   }, [orderId, resultCode]);
 
   return (
-    <div className="min-h-screen bg-[#06070d] text-white flex items-center justify-center px-6">
+    <div className="min-h-screen text-white flex items-center justify-center px-6">
       <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl">
         {status === "loading" && (
           <>
@@ -73,16 +73,16 @@ export default function PaymentResult() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h1 className="text-3xl font-bold text-green-400">Thanh toán thành công!</h1>
+            <h1 className="text-3xl font-bold text-emerald-400">Thanh toán thành công!</h1>
             <p className="mt-3 text-white/70">
-              Vé của bạn đã được xác nhận. Cảm ơn bạn đã sử dụng BookingFlix!
+              Vé của bạn đã được xác nhận. Cảm ơn bạn đã đặt vé trên TicketFlix!
             </p>
             {bookingInfo && (
-              <div className="mt-5 rounded-2xl bg-white/5 p-4 text-left text-sm space-y-2">
+              <div className="mt-5 space-y-2 rounded-2xl border border-[#2B3444] bg-[#0D1017]/70 p-4 text-left text-sm">
                 {bookingInfo.orderCode && (
                   <div className="flex justify-between">
                     <span className="text-white/50">Mã đặt vé</span>
-                    <span className="font-semibold">{bookingInfo.orderCode}</span>
+                    <span className="font-semibold text-[#F6C453]">{bookingInfo.orderCode}</span>
                   </div>
                 )}
                 {bookingInfo.movieTitle && (
@@ -100,7 +100,7 @@ export default function PaymentResult() {
                 {bookingInfo.totalAmount > 0 && (
                   <div className="flex justify-between">
                     <span className="text-white/50">Tổng tiền</span>
-                    <span className="font-semibold text-yellow-400">
+                    <span className="font-semibold text-[#F6C453]">
                       {Number(bookingInfo.totalAmount).toLocaleString("vi-VN")}đ
                     </span>
                   </div>
@@ -109,8 +109,9 @@ export default function PaymentResult() {
             )}
             <div className="mt-6 grid gap-3">
               <button
+                type="button"
                 onClick={() => navigate("/ticket")}
-                className="rounded-2xl bg-white px-6 py-3 font-semibold text-[#4F46E5] transition hover:scale-[1.02]"
+                className="rounded-xl bg-[#F6C453] px-6 py-3 font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
               >
                 Xem vé của tôi
               </button>
@@ -163,9 +164,9 @@ export default function PaymentResult() {
 
         {status === "unknown" && (
           <>
-            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20">
+            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]">
               <svg
-                className="h-10 w-10 text-yellow-400"
+                className="h-10 w-10 text-[#F6C453]"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

@@ -34,10 +34,14 @@ const bookingSchema = new mongoose.Schema(
     status: { type: String, enum: ["PENDING", "PAID", "CANCELLED"], default: "PENDING" },
     totalAmount: { type: Number, required: true, min: 0 }, // VNĐ
 
-    // MoMo payment fields
+    // Payment & Ticket QR fields
     momoOrderId: { type: String, default: "" },
     transactionId: { type: String, default: "" },
     paymentStatus: { type: String, enum: ["PENDING", "PAID", "FAILED"], default: "PENDING" },
+    vietqrUrl: { type: String, default: "" },
+    expiresAt: { type: Date, default: null },
+    paidAt: { type: Date, default: null },
+    ticketQrDataUrl: { type: String, default: "" },
   },
   { timestamps: true }
 );

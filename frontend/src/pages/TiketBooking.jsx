@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Star } from "lucide-react";
+import { io } from "socket.io-client";
 import LegendItems from "../components/LegendItems";
 import PaymentPopup from "../components/PaymentPopup";
-import Seat from "../components/Seat";
+import SeatRealtime from "../components/SeatRealtime";
+import { useAuth } from "../context/AuthContext";
 import {
   generateShowtimes,
   getShowtimeSeats,
   getShowtimes,
 } from "../services/showtimes";
+
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, "")
+    : "") ||
+  (typeof window !== "undefined" ? window.location.origin : "");
 
 const MAX_SHOWTIMES_PER_DATE = 9;
 
@@ -47,25 +58,30 @@ const formatShowtimeText = (showtime) => {
 };
 
 function buildDateOptions(showtimes) {
-  const keys = new Set(
-    showtimes.map((showtime) => showtime.date).filter(Boolean),
-  );
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const todayKey = getDateKey(today);
+  const upcomingKeys = new Set();
 
   for (let index = 0; index < 7; index += 1) {
     const date = new Date(today);
     date.setDate(today.getDate() + index);
-    keys.add(getDateKey(date));
+    upcomingKeys.add(getDateKey(date));
   }
 
-  return Array.from(keys)
+  for (const showtime of showtimes) {
+    if (showtime.date && showtime.date >= todayKey) {
+      upcomingKeys.add(showtime.date);
+    }
+  }
+
+  return Array.from(upcomingKeys)
     .sort()
     .slice(0, 7)
     .map((dateKey) => ({
       dateKey,
       label: formatDateLabel(dateKey),
-      isToday: dateKey === getDateKey(today),
+      isToday: dateKey === todayKey,
     }));
 }
 
@@ -125,8 +141,111 @@ export default function TicketBooking() {
   const [selectedShowtimeId, setSelectedShowtimeId] = useState("");
   const [selectedSeat, setSelectedSeat] = useState([]);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [heldSeats, setHeldSeats] = useState(new Map());
+  const [showtimeReloadKey, setShowtimeReloadKey] = useState(0);
+  const [seatReloadKey, setSeatReloadKey] = useState(0);
   const showtimeCacheRef = useRef(new Map());
   const generatedMoviesRef = useRef(new Set());
+  const socketRef = useRef(null);
+  const selectedShowtimeIdRef = useRef("");
+
+  useEffect(() => {
+    selectedShowtimeIdRef.current = selectedShowtimeId;
+  }, [selectedShowtimeId]);
+
+  const { user: authUser } = useAuth();
+
+  // Match backend JWT user id when signed in, or keep a stable guest id for this tab session
+  const currentUserId = useMemo(() => {
+    const loggedInId = authUser?.id || authUser?._id;
+    if (loggedInId) return String(loggedInId);
+
+    if (typeof window !== "undefined") {
+      try {
+        const key = "tf_guest_socket_id";
+        let guestId = window.sessionStorage.getItem(key);
+        if (!guestId) {
+          guestId = "guest_" + Math.random().toString(36).slice(2, 11);
+          window.sessionStorage.setItem(key, guestId);
+        }
+        return guestId;
+      } catch {
+        // Fallback when sessionStorage is unavailable
+      }
+    }
+
+    return "guest_session";
+  }, [authUser]);
+
+  useEffect(() => {
+    // Initialize socket against backend server URL
+    const socket = io(SOCKET_URL);
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      if (selectedShowtimeIdRef.current) {
+        socket.emit("join:showtime", {
+          showtimeId: selectedShowtimeIdRef.current,
+          userId: currentUserId,
+        });
+      }
+    });
+
+    socket.on("seat:initial_held", (seats) => {
+      setHeldSeats(() => {
+        const newMap = new Map();
+        (seats || []).forEach((seat) => {
+          newMap.set(seat.seatCode, { userId: seat.userId, expiresAt: seat.expiresAt });
+        });
+        return newMap;
+      });
+    });
+
+    socket.on("seat:held", ({ seatCode, userId, expiresAt, showtimeId }) => {
+      if (showtimeId === selectedShowtimeIdRef.current) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          newMap.set(seatCode, { userId, expiresAt });
+          return newMap;
+        });
+      }
+    });
+
+    socket.on("seat:released", ({ seatCode, showtimeId }) => {
+      if (showtimeId === selectedShowtimeIdRef.current) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          newMap.delete(seatCode);
+          return newMap;
+        });
+      }
+    });
+
+    socket.on("seat:sold", ({ seats, showtimeId }) => {
+      if (showtimeId === selectedShowtimeIdRef.current) {
+        setHeldSeats((prev) => {
+          const newMap = new Map(prev);
+          seats.forEach((seatCode) => newMap.delete(seatCode));
+          return newMap;
+        });
+
+        setSelectedSeat((prev) => prev.filter((seatCode) => !seats.includes(seatCode)));
+
+        setShowtimeSeats((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            soldSeats: [...new Set([...(prev.soldSeats || []), ...seats])],
+          };
+        });
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [currentUserId]);
 
   useEffect(() => {
     let ignore = false;
@@ -152,10 +271,10 @@ export default function TicketBooking() {
   }, [id]);
 
   useEffect(() => {
-    if (!id || !movie) return undefined;
+    if (!id) return undefined;
     const controller = new AbortController();
     const cacheKey = `${id}:upcoming`;
-    const cachedShowtimes = showtimeCacheRef.current.get(cacheKey);
+    const cachedShowtimes = showtimeReloadKey === 0 ? showtimeCacheRef.current.get(cacheKey) : null;
 
     if (cachedShowtimes) {
       setShowtimes(cachedShowtimes);
@@ -183,23 +302,30 @@ export default function TicketBooking() {
         );
         let nextShowtimes = Array.isArray(data) ? data : [];
 
+        const expectedDates = buildDateOptions([]).map((d) => d.dateKey);
+        const presentDates = new Set(nextShowtimes.map((s) => s.date));
+        const hasMissingDate = expectedDates.some((d) => !presentDates.has(d));
+
         if (
-          nextShowtimes.length === 0 &&
-          !generatedMoviesRef.current.has(id)
+          (nextShowtimes.length === 0 || hasMissingDate) &&
+          !generatedMoviesRef.current.has(id) &&
+          (movie || nextShowtimes.length === 0)
         ) {
           generatedMoviesRef.current.add(id);
           await generateShowtimes({
             movieId: id,
             days: 7,
-            durationMinutes: movie.runtime,
-            metadata: {
-              title: movie.title,
-              poster: movie.poster_path,
-              poster_path: movie.poster_path,
-              releaseDate: movie.release_date,
-              rating: movie.vote_average,
-              durationMinutes: movie.runtime,
-            },
+            durationMinutes: movie?.runtime,
+            metadata: movie
+              ? {
+                  title: movie.title,
+                  poster: movie.poster_path,
+                  poster_path: movie.poster_path,
+                  releaseDate: movie.release_date,
+                  rating: movie.vote_average,
+                  durationMinutes: movie.runtime,
+                }
+              : undefined,
           });
 
           data = await getShowtimes(
@@ -211,7 +337,9 @@ export default function TicketBooking() {
 
         if (controller.signal.aborted) return;
 
-        showtimeCacheRef.current.set(cacheKey, nextShowtimes);
+        if (nextShowtimes.length > 0) {
+          showtimeCacheRef.current.set(cacheKey, nextShowtimes);
+        }
         setShowtimes(nextShowtimes);
         setSelectedDate((currentDate) => {
           if (nextShowtimes.some((showtime) => showtime.date === currentDate)) {
@@ -223,7 +351,7 @@ export default function TicketBooking() {
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error("Error fetching showtimes:", error);
-        setShowtimeError("Cannot load showtimes. Please try again.");
+        setShowtimeError("Chưa tải được lịch chiếu. Vui lòng thử lại.");
       } finally {
         if (!controller.signal.aborted) setIsLoadingShowtimes(false);
       }
@@ -234,7 +362,7 @@ export default function TicketBooking() {
     return () => {
       controller.abort();
     };
-  }, [id, movie]);
+  }, [id, movie, showtimeReloadKey]);
 
   const dateOptions = useMemo(() => buildDateOptions(showtimes), [showtimes]);
 
@@ -281,10 +409,18 @@ export default function TicketBooking() {
     setSelectedSeat([]);
     setShowtimeSeats(null);
     setSeatError("");
+    setHeldSeats(new Map());
 
     if (!selectedShowtimeId) {
       setIsLoadingSeats(false);
       return undefined;
+    }
+
+    if (socketRef.current) {
+      socketRef.current.emit("join:showtime", {
+        showtimeId: selectedShowtimeId,
+        userId: currentUserId
+      });
     }
 
     const controller = new AbortController();
@@ -299,11 +435,23 @@ export default function TicketBooking() {
 
         if (!controller.signal.aborted) {
           setShowtimeSeats(data);
+          if (Array.isArray(data?.heldSeats)) {
+            setHeldSeats(() => {
+              const map = new Map();
+              data.heldSeats.forEach((seat) => {
+                map.set(seat.seatCode, {
+                  userId: seat.userId,
+                  expiresAt: seat.expiresAt,
+                });
+              });
+              return map;
+            });
+          }
         }
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error("Error fetching showtime seats:", error);
-        setSeatError("Cannot load room seats. Please try again.");
+        setSeatError("Không thể tải sơ đồ ghế. Vui lòng thử lại.");
       } finally {
         if (!controller.signal.aborted) setIsLoadingSeats(false);
       }
@@ -314,7 +462,7 @@ export default function TicketBooking() {
     return () => {
       controller.abort();
     };
-  }, [selectedShowtimeId]);
+  }, [selectedShowtimeId, currentUserId, seatReloadKey]);
 
   if (movieError) {
     return (
@@ -361,8 +509,8 @@ export default function TicketBooking() {
 
   return (
     <>
-      <div className="relative mx-auto max-w-7xl px-6 pb-12">
-        <div className="relative flex min-h-[360px] items-center gap-10 overflow-hidden rounded-b-2xl bg-[#2a2e4382] px-6 py-10">
+      <div className="relative mx-auto max-w-7xl overflow-x-clip px-4 pb-24 sm:px-6 lg:pb-12">
+        <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-b-2xl border border-white/10 bg-[#171D29]/90 px-4 py-7 sm:min-h-[300px] sm:flex-row sm:gap-8 sm:px-6 sm:py-9">
           {movie.backdrop_path && (
             <div
               className="absolute inset-0 bg-cover bg-center opacity-20"
@@ -371,59 +519,73 @@ export default function TicketBooking() {
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/65 to-transparent sm:bg-gradient-to-r" />
 
           <img
             src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
             alt={movie.title}
-            className="relative z-10 w-[230px] rounded-[30px] shadow-xl"
+            className="relative z-10 w-[150px] shrink-0 rounded-2xl shadow-xl sm:w-[200px]"
           />
 
-          <div className="relative z-10 text-white">
-            <p className="mb-3 text-sm uppercase tracking-[0.35em] text-yellow-300/80">
-              TicketFlix Booking
+          <div className="relative z-10 min-w-0 text-center text-white sm:text-left">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.28em] text-[#F6C453]">
+              Đặt vé xem phim
             </p>
-            <h1 className="max-w-3xl text-4xl font-bold uppercase leading-tight">
+            <h1 className="max-w-3xl text-2xl font-bold leading-tight sm:text-4xl">
               {movie.title}
             </h1>
-            <div className="mt-5 flex flex-wrap gap-3 text-sm text-white/80">
-              <span className="rounded-full bg-white/10 px-4 py-2">
-                Điểm{" "}
-                {movie.vote_average?.toFixed?.(1) ||
-                  movie.vote_average ||
-                  "N/A"}
+            <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-sm text-white/85 sm:justify-start">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5">
+                {movie.vote_average > 0 ? (
+                  <>
+                    <Star className="h-3.5 w-3.5 fill-[#F6C453] text-[#F6C453]" />
+                    <span className="font-semibold tabular-nums text-white">
+                      {movie.vote_average.toFixed(1)}
+                    </span>
+                    <span className="text-white/45">/10</span>
+                  </>
+                ) : (
+                  <span className="text-white/60">Chưa có đánh giá</span>
+                )}
               </span>
-              <span className="rounded-full bg-white/10 px-4 py-2">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
                 {movie.runtime
                   ? `${movie.runtime} phút`
                   : "Chưa cập nhật thời lượng"}
               </span>
-              <span className="rounded-full bg-white/10 px-4 py-2">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
                 {movie.release_date
                   ? new Date(movie.release_date).getFullYear()
-                  : "N/A"}
+                  : "Đang cập nhật"}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-[#111624]/90 p-5 text-white shadow-[0_18px_60px_rgba(0,0,0,0.25)]">
+        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-5">
+            <section className="min-w-0 rounded-2xl border border-[#2B3444] bg-[#171D29] p-4 text-white sm:p-5">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="mt-1 text-2xl font-bold">Chọn lịch chiếu</h2>
+                  <h2 className="text-xl font-bold sm:text-2xl">Chọn lịch chiếu</h2>
                 </div>
                 {isLoadingShowtimes && (
-                  <span className="rounded-full bg-yellow-400/10 px-4 py-2 text-sm text-yellow-200">
-                    Loading showtimes...
+                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/80">
+                    Đang tải lịch chiếu…
                   </span>
                 )}
               </div>
 
               {showtimeError ? (
-                <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-100">
-                  {showtimeError}
+                <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center">
+                  <span>{showtimeError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowtimeReloadKey((k) => k + 1)}
+                    className="shrink-0 rounded-lg bg-[#F6C453] px-4 py-2 text-xs font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
+                  >
+                    Thử lại
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -435,11 +597,10 @@ export default function TicketBooking() {
                         <button
                           key={option.dateKey}
                           onClick={() => setSelectedDate(option.dateKey)}
-                          className={`min-w-[120px] rounded-xl border px-4 py-3 text-left transition ${
-                            active
+                          className={`min-w-[120px] rounded-xl border px-4 py-3 text-left transition ${active
                               ? "border-yellow-400 bg-yellow-400 text-black"
                               : "border-white/10 bg-white/5 text-white hover:bg-white/10"
-                          }`}
+                            }`}
                         >
                           <span className="block text-xs font-semibold uppercase opacity-70">
                             {option.isToday ? "Hôm nay" : "Ngày"}
@@ -479,21 +640,19 @@ export default function TicketBooking() {
                               key={showtime.id}
                               disabled={disabled}
                               onClick={() => setSelectedShowtimeId(showtime.id)}
-                              className={`rounded-xl border p-4 text-left transition ${
-                                active
+                              className={`rounded-xl border p-4 text-left transition ${active
                                   ? "border-yellow-400 bg-yellow-400 text-black"
                                   : disabled
                                     ? "cursor-not-allowed border-white/10 bg-gray-600/20 text-white/35"
                                     : "border-white/10 bg-white/5 text-white hover:border-yellow-400/60 hover:bg-white/10"
-                              }`}
+                                }`}
                             >
                               <span className="block text-xl font-bold">
                                 {showtime.startTimeLabel}-
                                 {showtime.endTimeLabel}
                               </span>
-                              <span className="mt-2 block text-sm opacity-70">
-                                {showtime.screenId || showtime.room?.screenId || "SCREEN"} /{" "}
-                                {showtime.roomName || showtime.room?.name || showtime.screenName || "Room"}
+                              <span className="mt-2 block text-xs opacity-75">
+                                {showtime.roomName || showtime.room?.name || showtime.screenName || "Phòng chiếu"}
                               </span>
                             </button>
                           );
@@ -505,64 +664,111 @@ export default function TicketBooking() {
               )}
             </section>
 
-            <section className="rounded-2xl bg-[#242424] p-5">
-              <div className="flex h-[110px] w-full items-center justify-center rounded-b-[60px] rounded-t-xl bg-gradient-to-b from-[#95a096] to-[#242424] shadow-[0_12px_30px_rgba(80,80,80,0.22)]">
-                <span className="text-lg font-semibold uppercase tracking-[0.35em] text-white/90">
-                  Screen
+            <section className="min-w-0 rounded-2xl border border-[#2B3444] bg-[#171D29] p-4 sm:p-5">
+              <div className="flex h-[84px] w-full items-center justify-center rounded-b-[48px] rounded-t-xl bg-gradient-to-b from-[#475569] to-[#171D29] sm:h-[100px]">
+                <span className="text-sm font-semibold uppercase tracking-[0.35em] text-white/90 sm:text-base">
+                  Màn hình
                 </span>
               </div>
 
-              <div className="mt-5 flex min-h-[420px] items-center justify-center gap-[30px] rounded-2xl bg-[#1e1e1e] p-5">
+              <div className="mt-5 flex min-h-[340px] flex-col items-center justify-center gap-6 rounded-2xl bg-[#0D1017]/80 p-3 sm:p-5">
                 {!selectedShowtime ? (
-                  <div className="max-w-md text-center text-white/65">
-                    <h3 className="text-xl font-bold text-white">
-                      Choose a showtime first
+                  <div className="max-w-md py-12 text-center text-white/65">
+                    <h3 className="text-lg font-bold text-white sm:text-xl">
+                      Chọn suất chiếu trước
                     </h3>
-                    <p className="mt-2">
-                      Seats will load after you choose a valid date and showtime.
+                    <p className="mt-2 text-sm">
+                      Sơ đồ ghế sẽ hiển thị sau khi bạn chọn ngày và suất chiếu hợp lệ.
                     </p>
                   </div>
                 ) : isLoadingSeats ? (
-                  <div className="text-center text-white/65">
-                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-yellow-400" />
-                    <p>Loading room layout...</p>
+                  <div className="py-12 text-center text-white/65">
+                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#F6C453]" />
+                    <p className="text-sm">Đang tải sơ đồ phòng chiếu…</p>
                   </div>
                 ) : seatError ? (
-                  <div className="max-w-md rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-center text-red-100">
-                    {seatError}
+                  <div className="max-w-md space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-center text-sm text-red-100">
+                    <p>{seatError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setSeatReloadKey((k) => k + 1)}
+                      className="rounded-lg bg-[#F6C453] px-4 py-2 text-xs font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
+                    >
+                      Thử lại
+                    </button>
                   </div>
                 ) : activeSeatData ? (
                   <>
-                    <Seat
-                      setSelectedSeat={setSelectedSeat}
-                      selectedSeat={selectedSeat}
-                      cinemaData={activeSeatData}
-                    />
-                    <div>
+                    <div className="w-full min-w-0">
+                      <SeatRealtime
+                        setSelectedSeat={setSelectedSeat}
+                        selectedSeat={selectedSeat}
+                        cinemaData={activeSeatData}
+                        heldSeats={heldSeats}
+                        currentUserId={currentUserId}
+                        onSeatHold={(seatCode) => {
+                          if (socketRef.current) {
+                            socketRef.current.emit("seat:hold", {
+                              showtimeId: selectedShowtimeId,
+                              seatCode,
+                              userId: currentUserId
+                            });
+                          }
+                        }}
+                        onSeatUnhold={(seatCode) => {
+                          if (socketRef.current) {
+                            socketRef.current.emit("seat:unhold", {
+                              showtimeId: selectedShowtimeId,
+                              seatCode,
+                              userId: currentUserId
+                            });
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2.5 border-t border-[#2B3444] pt-4">
                       <LegendItems
-                        border={false}
-                        color="bg-red-500"
-                        label="Đã chọn"
+                        color="bg-[#F6C453]"
+                        label="Đang chọn"
                       />
                       <LegendItems
-                        border={false}
-                        color="bg-gray-300"
-                        label="Đã mua"
+                        color="bg-slate-700"
+                        label="Đã đặt"
                       />
                       <LegendItems
-                        border={true}
-                        borderColor="border-green-500"
+                        border
+                        borderColor="border-emerald-500"
                         label="Thường"
+                        price={
+                          activeSeatData.prices?.standard
+                            ? formatCurrency(activeSeatData.prices.standard)
+                            : ""
+                        }
                       />
                       <LegendItems
-                        border={true}
-                        borderColor="border-red-500"
+                        border
+                        borderColor="border-rose-500"
                         label="VIP"
+                        price={
+                          activeSeatData.prices?.vip
+                            ? formatCurrency(activeSeatData.prices.vip)
+                            : ""
+                        }
                       />
                       <LegendItems
-                        color="bg-pink-500"
-                        label="Sweet box"
-                        border={false}
+                        border
+                        borderColor="border-pink-500"
+                        label="Ghế đôi"
+                        price={
+                          activeSeatData.prices?.couple
+                            ? formatCurrency(activeSeatData.prices.couple)
+                            : ""
+                        }
+                      />
+                      <LegendItems
+                        border
+                        borderColor="border-amber-400"
+                        label="Đang được giữ"
                       />
                     </div>
                   </>
@@ -580,15 +786,15 @@ export default function TicketBooking() {
             </section>
           </div>
 
-          <aside className="rounded-2xl bg-[#2a2e4382] p-6 text-white lg:sticky lg:top-5 lg:self-start">
+          <aside className="min-w-0 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 text-white sm:p-6 lg:sticky lg:top-24 lg:self-start">
             <h2
-              className="line-clamp-3 text-3xl font-bold uppercase leading-snug"
+              className="line-clamp-3 text-2xl font-bold leading-snug sm:text-3xl"
               title={movie.title}
             >
               {movie.title}
             </h2>
 
-            <div className="mt-6 space-y-4 text-base">
+            <div className="mt-6 space-y-4 text-sm sm:text-base">
               <SummaryLine
                 label="Phòng chiếu"
                 value={selectedRoomName || "Chưa chọn"}
@@ -610,34 +816,34 @@ export default function TicketBooking() {
                 }
               />
 
-              <div className="border-b border-white/20 pb-4">
+              <div className="border-b border-white/15 pb-4">
                 <p className="mb-2 font-semibold text-white/80">Ghế đã chọn</p>
-                <div className="max-h-24 overflow-y-auto rounded-lg bg-white/10 p-2">
+                <div className="max-h-24 overflow-y-auto rounded-lg bg-[#0D1017]/60 p-2.5">
                   {selectedSeat.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {selectedSeatDetails.map((seat) => (
                         <span
                           key={seat.seatCode}
-                          className="rounded-md bg-white px-2 py-1 text-xs font-medium text-[#4F46E5]"
+                          className="rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
                         >
-                          {seat.seatCode} - {seat.seatType}
+                          {seat.seatCode} · {seat.seatType}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-white/70">Chưa chọn</p>
+                    <p className="text-sm text-white/60">Chưa chọn</p>
                   )}
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-2 text-xl font-bold">
                 <p>Tổng tiền</p>
-                <p className="text-yellow-300">{formatCurrency(totalPrice)}</p>
+                <p className="text-[#F6C453]">{formatCurrency(totalPrice)}</p>
               </div>
 
-              <div className="grid gap-4 pt-4">
+              <div className="grid gap-3 pt-4">
                 <button
-                  className="rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-white transition hover:bg-white/20"
+                  className="rounded-xl border border-[#2B3444] bg-white/5 px-6 py-3 font-medium text-white transition hover:bg-white/10"
                   onClick={() => navigate(`/movie/${movie.id}`)}
                 >
                   Quay lại
@@ -645,16 +851,15 @@ export default function TicketBooking() {
                 <button
                   disabled={!canOpenPayment}
                   onClick={() => setIsPopupOpen(true)}
-                  className={`rounded-xl px-6 py-3 font-semibold transition ${
-                    canOpenPayment
-                      ? "bg-white text-[#4F46E5] hover:scale-105 hover:shadow-lg"
-                      : "cursor-not-allowed bg-gray-500/40 text-white/45"
-                  }`}
+                  className={`rounded-xl px-6 py-3 font-semibold transition ${canOpenPayment
+                      ? "bg-[#F6C453] text-[#0D1017] hover:bg-[#f7cf6e]"
+                      : "cursor-not-allowed bg-white/10 text-white/40"
+                    }`}
                 >
                   Thanh toán
                 </button>
                 {!selectedShowtime && (
-                  <p className="text-center text-sm text-yellow-100/70">
+                  <p className="text-center text-xs text-white/60">
                     Vui lòng chọn suất chiếu trước khi thanh toán.
                   </p>
                 )}
@@ -663,6 +868,29 @@ export default function TicketBooking() {
           </aside>
         </div>
       </div>
+
+      {/* Mobile sticky bottom summary bar when seats are selected */}
+      {selectedSeat.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#2B3444] bg-[#0D1017]/95 px-4 py-3 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-white/70">
+                {selectedSeat.length} ghế: {selectedSeat.join(", ")}
+              </p>
+              <p className="text-base font-bold text-[#F6C453]">
+                {formatCurrency(totalPrice)}
+              </p>
+            </div>
+            <button
+              disabled={!canOpenPayment}
+              onClick={() => setIsPopupOpen(true)}
+              className="shrink-0 rounded-xl bg-[#F6C453] px-5 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
+            >
+              Thanh toán
+            </button>
+          </div>
+        </div>
+      )}
 
       <PaymentPopup
         isOpen={isPopupOpen}

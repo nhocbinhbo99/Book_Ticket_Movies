@@ -1,137 +1,129 @@
-**TicketFlix** là dự án xây dựng hệ thống đặt vé xem phim trực tuyến hiện đại, đầy đủ tính năng, phục vụ cho Bài tập lớn cuối kỳ môn học phát triển giao diện Web với React. Dự án tích hợp các công nghệ mới nhất như React 19, Tailwind CSS v4, và kết nối cổng thanh toán trực tuyến ví điện tử MoMo.
+# TicketFlix - Nền tảng đặt vé xem phim trực tuyến
 
- **Link Deploy chính thức:** [ticketflix.me](https://ticketflix.me)
+**TicketFlix** là ứng dụng web full-stack (MERN + Socket.IO) cho phép người dùng tra cứu phim đang chiếu / sắp chiếu, xem lịch chiếu theo ngày, chọn ghế theo thời gian thực, thanh toán qua **VietQR (Napas 247)** và nhận **vé điện tử kèm mã QR**.
 
----
+**Link Deploy chính thức:** [ticketflix.me](https://ticketflix.me)
 
-##  Các Tính Năng Nổi Bật
-
-###  Giao Diện Người Dùng (Frontend)
-- **Trang chủ sống động**: Banner trình chiếu các phim hot, tích hợp hiệu ứng ánh sáng động (LightRays) tương tác với di chuyển chuột.
-- **Tìm kiếm & Bộ lọc nâng cao**: Tìm phim nhanh chóng theo từ khóa, lọc theo thể loại, ngày chiếu hoặc trạng thái phim.
-- **Chi tiết phim chi tiết**: Cung cấp đầy đủ thông tin từ nội dung, dàn diễn viên (Cast), điểm đánh giá từ cộng đồng và trailer trực quan từ YouTube.
-- **Trang đặt vé chuyên nghiệp**: Sơ đồ ghế ngồi trực quan phân chia theo các hạng ghế (Standard, VIP, Double) cùng trạng thái ghế theo thời gian thực.
-- **Danh sách phim yêu thích**: Lưu trữ và quản lý danh sách các bộ phim yêu thích của từng cá nhân.
-- **Bảo mật & Xác thực**: Đăng ký, đăng nhập tài khoản bằng JWT. Hỗ trợ đăng nhập nhanh qua Google OAuth 2.0.
-- **Lịch sử & Chi tiết vé đặt**: Xem danh sách vé đã mua kèm theo mã vạch (Barcode) định danh phục vụ check-in tại quầy.
-
-###  Máy Chủ & Xử Lý Dữ Liệu (Backend)
-- **Kiến trúc MVC**: Hệ thống mã nguồn sạch sẽ, tách biệt rõ ràng giữa Routes, Controllers, Models, Middlewares và Services.
-- **Tích hợp Ví MoMo (Sandbox)**: Quy trình tạo đơn hàng, callback (webhook) và kiểm tra trạng thái thanh toán từ MoMo hoàn chỉnh và bảo mật.
-- **Bảo mật tối đa**: Mã hóa mật khẩu người dùng với `bcryptjs`, quản lý phiên đăng nhập an toàn bằng JWT.
-- **Giới hạn yêu cầu (Rate Limiting)**: Chống Spam API thanh toán và tra cứu thông tin với `express-rate-limit`.
+> Đồ án học tập môn **ReactJS** - được nâng cấp và hoàn thiện bởi **Hoàng Phước Thành Công** ([nhocbinhbo99](https://github.com/nhocbinhbo99/Book_Ticket_Movies)).
 
 ---
 
-##  Công Nghệ Sử Dụng
+## Tính năng chính
 
-### Frontend
-- **Framework chính**: React 19 (Sử dụng Vite để khởi tạo dự án nhanh)
-- **Định tuyến (Routing)**: React Router v7
-- **Giao diện & Styling**: Tailwind CSS, Shadcn UI, Base UI, Lucide React (Icons)
-- **Hiệu ứng & Hoạt ảnh**: Framer Motion, Motion
-- **Xác thực**: Google OAuth (`@react-oauth/google`)
-
-### Backend
-- **Nền tảng**: Node.js & Express
-- **Cơ sở dữ liệu**: MongoDB & Mongoose ODM
-- **Xác thực & Mã hóa**: JSON Web Token (JWT) & BcryptJS
-- **Gửi Email**: Nodemailer & EmailJS
-- **Giám sát & Log**: Morgan
+- **Khám phá & Tìm kiếm phim:** Tích hợp dữ liệu TMDB theo thời gian thực, phân loại *Đang chiếu / Sắp chiếu / Yêu thích / Gợi ý*, lọc theo thể loại và tìm kiếm nhanh ngay trên thanh điều hướng.
+- **Đặt vé & Giữ ghế Real-time (Socket.IO):**
+  - Tự động sinh và quản lý suất chiếu theo phòng chiếu, rạp và sơ đồ ghế (Thường, VIP, Ghế đôi).
+  - Đồng bộ trạng thái ghế đang giữ giữa nhiều người dùng qua Socket.IO (`seat:hold`, `seat:unhold`, `seat:sold`) với thời gian giữ chỗ **10 phút**.
+- **Thanh toán VietQR & Đối soát Backend:**
+  - Khởi tạo đơn hàng `PENDING` ở backend với giá vé được tính chuẩn xác phía server.
+  - Tạo mã QR chuyển khoản chuẩn Napas 247 (`img.vietqr.io`) kèm thông tin ngân hàng, nội dung chuyển khoản và đồng hồ đếm ngược giữ ghế.
+  - Xác nhận thanh toán, kiểm tra xung đột ghế, phát hành vé `PAID` và sinh **mã QR vé điện tử** (`qrcode`).
+- **Tài khoản & Vé của tôi:** Đăng ký / đăng nhập (JWT + bcrypt), đăng nhập Google OAuth, quản lý danh sách phim yêu thích và xem lại mã QR vé đã đặt.
 
 ---
 
-## 📂 Cấu Trúc Dự Án
+## Công nghệ sử dụng
 
-Dự án được chia làm 2 phần độc lập:
-- `/frontend`: Mã nguồn giao diện React
-- `/backend`: Mã nguồn server Express và kết nối cơ sở dữ liệu
+| Tầng | Công nghệ |
+|---|---|
+| **Frontend** | React 19, Vite 7, React Router 7, Tailwind CSS, Lucide Icons, Framer Motion, Socket.IO Client |
+| **Backend** | Node.js, Express 4, MongoDB (Mongoose 9), Socket.IO, JWT, bcryptjs, QRCode, Express Rate Limit |
+| **Dịch vụ ngoài** | TMDB API (dữ liệu phim), VietQR (`img.vietqr.io`), Google OAuth |
+
+---
+
+## Cấu trúc thư mục
 
 ```text
 Book_Ticket_Movies/
 ├── backend/
+│   ├── data/                # Dữ liệu mẫu sơ đồ phòng chiếu
+│   ├── seed/                # Script seed phim, rạp, suất chiếu, tài khoản
 │   ├── src/
-│   │   ├── config/          # Cấu hình DB và các kết nối
-│   │   ├── controllers/     # Logic xử lý API
-│   │   ├── middleware/      # Kiểm tra quyền, xác thực JWT, rate limits
-│   │   ├── models/          # Các schema cơ sở dữ liệu MongoDB
-│   │   ├── routes/          # Các endpoint API định tuyến
-│   │   ├── seed/            # Scripts nạp dữ liệu mẫu
-│   │   ├── services/        # Logic nghiệp vụ bổ sung
-│   │   └── server.js        # File khởi động Server chính
-│   ├── .env.example
-│   └── package.json
-│
+│   │   ├── config/          # Kết nối MongoDB
+│   │   ├── controllers/     # Logic Auth, Movies, Showtimes, Bookings, Payment (VietQR)
+│   │   ├── middleware/      # Xác thực JWT
+│   │   ├── models/          # Mongoose Schemas (User, Movie, Showtime, Booking, Ticket...)
+│   │   ├── routes/          # Express API routes
+│   │   ├── services/        # Room layout & showtime generation services
+│   │   └── server.js        # Entry point + Socket.IO seat-hold server
+│   └── .env.example
 ├── frontend/
-│   ├── public/
 │   ├── src/
-│   │   ├── assets/          # Hình ảnh, font chữ tĩnh
-│   │   ├── components/      # UI Components dùng chung (Header, Footer, Seat,...)
-│   │   ├── context/         # Quản lý state toàn cục
-│   │   ├── pages/           # Các trang chính (Home, MovieDetail, Booking, Account,...)
-│   │   ├── services/        # Gọi API đến TMDB và Backend
-│   │   ├── utils/           # Helper functions
-│   │   ├── App.jsx          # Cấu hình router & layout chính
-│   │   └── main.jsx
-│   ├── .env.development
-│   ├── vite.config.js
+│   │   ├── components/      # Header, Footer, Banner, SeatRealtime, PaymentPopup...
+│   │   ├── context/         # AuthContext
+│   │   ├── pages/           # Home, Movie, MovieDetail, TiketBooking, PaymentPage, MyTicketDetail, SupportPages...
+│   │   ├── services/        # API clients (auth, movies, showtimes, bookings, paymentService)
+│   │   └── App.jsx
 │   └── package.json
+├── CHANGELOG.md
 └── README.md
 ```
 
 ---
 
-##  Hướng Dẫn Cài Đặt và Chạy Local
+## Hướng dẫn cài đặt & chạy Local
 
-### 1. Chuẩn Bị
-- Đã cài đặt **Node.js** (Khuyến nghị phiên bản 18 trở lên).
-- Tài khoản cơ sở dữ liệu **MongoDB Atlas** hoặc cài đặt MongoDB cục bộ.
-- Tài khoản phát triển **The Movie Database (TMDB)** để lấy API Key.
+### 1. Clone repository
 
-### 2. Cài Đặt Backend
-Di chuyển vào thư mục backend và cài đặt các dependencies:
+```bash
+git clone https://github.com/nhocbinhbo99/Book_Ticket_Movies.git
+cd Book_Ticket_Movies
+```
+
+### 2. Cài đặt & cấu hình Backend
+
 ```bash
 cd backend
 npm install
+cp .env.example .env
 ```
 
-#### Nạp Dữ Liệu Mẫu (Seeding Data)
-Hãy chạy các lệnh sau để khởi tạo dữ liệu mẫu cho hệ thống:
-```bash
-# Nạp danh sách rạp chiếu và phòng chiếu
-npm run seed:cinemas
+Cập nhật các biến môi trường trong `backend/.env`:
 
-# Nạp suất chiếu mẫu
-npm run seed:showtimes
+```env
+PORT=5001
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+VIETQR_BANK_ID=MB
+VIETQR_BANK_NAME=MB Bank (Quân Đội)
+VIETQR_ACCOUNT_NO=0901234567
+VIETQR_ACCOUNT_NAME=TICKETFLIX CINEMA
 ```
 
-#### Khởi Chạy Backend
-Chạy server ở chế độ phát triển (Development mode với Nodemon):
+Chạy backend:
+
 ```bash
 npm run dev
 ```
-Server backend sẽ chạy tại: `http://localhost:5001`
 
----
+*(Tuỳ chọn)* Seed dữ liệu mẫu:
 
-### 3. Cài Đặt Frontend
-Di chuyển vào thư mục frontend và cài đặt các dependencies:
+```bash
+npm run seed:cinemas
+npm run seed:showtimes
+```
+
+### 3. Cài đặt & chạy Frontend
+
 ```bash
 cd ../frontend
 npm install
 ```
 
-Tạo file `.env.development` trong thư mục `frontend/` và điền cấu hình API của bạn:
+Tạo `frontend/.env` với cấu hình:
+
 ```env
-VITE_API_KEY=your_tmdb_api_key_here
+VITE_API_KEY=your_tmdb_api_key
 VITE_IMG_URL=https://image.tmdb.org/t/p/w500
 VITE_API_BASE_URL=http://localhost:5001
-VITE_GOOGLE_CLIENT_ID=your_google_client_id_here.apps.googleusercontent.com
+VITE_SOCKET_URL=http://localhost:5001
 ```
 
-#### Khởi Chạy Frontend
-Chạy ứng dụng React bằng Vite:
+Chạy frontend:
+
 ```bash
 npm run dev
 ```
 
+Truy cập ứng dụng tại `http://localhost:5173`.

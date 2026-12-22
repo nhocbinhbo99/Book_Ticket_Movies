@@ -75,7 +75,7 @@ export async function updateProfileApi(token, { fullName, phone, avatar }) {
 
 // ─── Forgot Password ──────────────────────────────────────────
 export async function forgotPasswordApi(email) {
-  // Timeout 45 giây — Render free tier cold start có thể chậm
+  // Timeout 45 giây - Render free tier cold start có thể chậm
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
 

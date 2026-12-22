@@ -16,6 +16,10 @@ import {
 
 export const DEFAULT_SHOWTIME_DAYS = 7;
 export const MAX_SHOWTIMES_PER_MOVIE_DATE = 9;
+export const TARGET_SHOWTIMES_PER_MOVIE_DATE = 5;
+export const MIN_DEMO_SHOWTIMES_PER_DATE = 4;
+
+const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 const START_SLOTS = [
   "09:00",
@@ -28,33 +32,80 @@ const START_SLOTS = [
   "20:30",
   "22:00",
 ];
+const DEMO_FALLBACK_SLOTS = [
+  "09:15",
+  "09:45",
+  "10:15",
+  "11:00",
+  "11:30",
+  "12:30",
+  "13:15",
+  "13:45",
+  "14:30",
+  "15:00",
+  "16:00",
+  "16:30",
+  "17:30",
+  "18:00",
+  "18:30",
+  "19:30",
+  "20:00",
+  "21:00",
+  "21:30",
+  "22:15",
+];
 const BUFFER_MINUTES = 20;
 const DEFAULT_DURATION_MINUTES = 120;
 const DEFAULT_BASE_PRICE = 90000;
 const DEFAULT_CINEMAS = [
   { name: "TicketFlix Cinema Hà Nội", address: "123 Đường Nguyễn Huệ, Hà Nội" },
 ];
+const inFlightGenerations = new Map();
 
 function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
-export function formatDateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+function toVietnamShiftedDate(date = new Date()) {
+  const base = date instanceof Date ? date : new Date(date);
+  return new Date(base.getTime() + VIETNAM_OFFSET_MS);
+}
+
+export function formatDateKey(date = new Date()) {
+  const shifted = toVietnamShiftedDate(date);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(shifted.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-function formatTimeLabel(date) {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+export function formatTimeLabel(date) {
+  const shifted = toVietnamShiftedDate(date);
+  return `${String(shifted.getUTCHours()).padStart(2, "0")}:${String(shifted.getUTCMinutes()).padStart(2, "0")}`;
 }
 
-function buildDateAtSlot(baseDate, slot) {
-  const [hour, minute] = slot.split(":").map(Number);
-  const date = new Date(baseDate);
-  date.setHours(hour, minute, 0, 0);
-  return date;
+export function getUpcomingDateKeys(
+  days = DEFAULT_SHOWTIME_DAYS,
+  baseDate = new Date(),
+) {
+  const safeDays = Math.min(Math.max(Number(days) || DEFAULT_SHOWTIME_DAYS, 1), 14);
+  const startKey = formatDateKey(baseDate);
+  const [year, month, day] = startKey.split("-").map(Number);
+  const keys = [];
+
+  for (let index = 0; index < safeDays; index += 1) {
+    const dt = new Date(Date.UTC(year, month - 1, day + index, 12, 0, 0));
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(dt.getUTCDate()).padStart(2, "0");
+    keys.push(`${y}-${m}-${d}`);
+  }
+
+  return keys;
+}
+
+function buildDateAtSlot(dateKey, slot) {
+  return new Date(`${dateKey}T${slot}:00+07:00`);
 }
 
 function hashString(value) {
@@ -321,35 +372,25 @@ async function isRoomAvailable(roomId, startTime, endTime, plannedShowtimes) {
   return !existingOverlap;
 }
 
-async function tryCreateShowtime({
+async function createShowtimeRecord({
   movie,
   cinema,
-  rooms,
-  date,
-  slot,
-  plannedShowtimes,
+  room,
+  dateKey,
+  startTime,
   durationMinutes,
+  plannedShowtimes,
 }) {
-  const startTime = buildDateAtSlot(date, slot);
   const endTime = addMinutes(startTime, durationMinutes);
-  const dateKey = formatDateKey(date);
 
-  for (const room of rooms) {
-    const available = await isRoomAvailable(
-      room._id,
-      startTime,
-      endTime,
-      plannedShowtimes,
-    );
-    if (!available) continue;
+  const existingSameMovie = await Showtime.exists({
+    movieId: movie._id,
+    roomId: room._id,
+    startTime,
+  });
+  if (existingSameMovie) return { created: false, skipped: true };
 
-    const existingSameMovie = await Showtime.exists({
-      movieId: movie._id,
-      roomId: room._id,
-      startTime,
-    });
-    if (existingSameMovie) return { created: false, skipped: true };
-
+  try {
     const showtime = await Showtime.create({
       movieId: movie._id,
       cinemaId: cinema._id,
@@ -370,6 +411,106 @@ async function tryCreateShowtime({
     });
 
     return { created: true, skipped: false, showtime };
+  } catch (error) {
+    if (error?.code === 11000) {
+      return { created: false, skipped: true };
+    }
+    throw error;
+  }
+}
+
+async function tryCreateShowtime({
+  movie,
+  cinema,
+  rooms,
+  dateKey,
+  slot,
+  plannedShowtimes,
+  durationMinutes,
+}) {
+  const startTime = buildDateAtSlot(dateKey, slot);
+  const endTime = addMinutes(startTime, durationMinutes);
+
+  for (const room of rooms) {
+    const available = await isRoomAvailable(
+      room._id,
+      startTime,
+      endTime,
+      plannedShowtimes,
+    );
+    if (!available) continue;
+
+    return createShowtimeRecord({
+      movie,
+      cinema,
+      room,
+      dateKey,
+      startTime,
+      durationMinutes,
+      plannedShowtimes,
+    });
+  }
+
+  return { created: false, skipped: true };
+}
+
+async function tryCreateDemoFallbackShowtime({
+  movie,
+  dateKey,
+  cinemas,
+  roomsByCinema,
+  usedSlots,
+  plannedShowtimes,
+  durationMinutes,
+}) {
+  const allRooms = [];
+  for (const cinema of cinemas) {
+    const rooms = roomsByCinema.get(String(cinema._id)) || [];
+    for (const room of rooms) {
+      allRooms.push({ cinema, room });
+    }
+  }
+  if (allRooms.length === 0) return { created: false, skipped: true };
+
+  const fallbackSlots = shuffleWithSeed(
+    [...START_SLOTS, ...DEMO_FALLBACK_SLOTS],
+    `${movie._id}-${dateKey}-demo-slots`,
+  );
+  const shuffledRooms = shuffleWithSeed(
+    allRooms,
+    `${movie._id}-${dateKey}-demo-rooms`,
+  );
+
+  for (const offsetMinutes of [0, 1, 2, 3, 4]) {
+    for (const baseSlot of fallbackSlots) {
+      const [h, m] = baseSlot.split(":").map(Number);
+      const totalMin = h * 60 + m + offsetMinutes;
+      const slot = `${String(Math.floor(totalMin / 60)).padStart(2, "0")}:${String(totalMin % 60).padStart(2, "0")}`;
+      if (usedSlots.has(slot)) continue;
+
+      const startTime = buildDateAtSlot(dateKey, slot);
+
+      for (const { cinema, room } of shuffledRooms) {
+        const keyTaken = await Showtime.exists({
+          roomId: room._id,
+          startTime,
+        });
+        if (keyTaken) continue;
+
+        const res = await createShowtimeRecord({
+          movie,
+          cinema,
+          room,
+          dateKey,
+          startTime,
+          durationMinutes,
+          plannedShowtimes,
+        });
+        if (res.created) {
+          return { ...res, slot };
+        }
+      }
+    }
   }
 
   return { created: false, skipped: true };
@@ -406,11 +547,12 @@ export async function generateShowtimes({
   days = DEFAULT_SHOWTIME_DAYS,
   durationMinutes,
   metadata = {},
+  targetDates = null,
 } = {}) {
-  const safeDays = Math.min(
-    Math.max(Number(days) || DEFAULT_SHOWTIME_DAYS, 1),
-    14,
-  );
+  const dateKeys =
+    Array.isArray(targetDates) && targetDates.length > 0
+      ? targetDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")))
+      : getUpcomingDateKeys(days);
   const { cinemas, roomsByCinema } = await ensureCinemaRooms();
 
   let movies;
@@ -424,19 +566,11 @@ export async function generateShowtimes({
     movies = await ensureDemoMovies();
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
   let created = 0;
   let skipped = 0;
   const plannedShowtimes = [];
 
-  for (let dayIndex = 0; dayIndex < safeDays; dayIndex++) {
-    const date = new Date(today);
-    date.setDate(today.getDate() + dayIndex);
-
-    const dateKey = formatDateKey(date);
-
+  for (const dateKey of dateKeys) {
     for (let movieIndex = 0; movieIndex < movies.length; movieIndex++) {
       const movie = movies[movieIndex];
       const movieDuration = getMovieDuration(movie, durationMinutes);
@@ -457,7 +591,7 @@ export async function generateShowtimes({
         MAX_SHOWTIMES_PER_MOVIE_DATE,
       );
 
-      if (createdForMovieDate >= MAX_SHOWTIMES_PER_MOVIE_DATE) {
+      if (createdForMovieDate >= TARGET_SHOWTIMES_PER_MOVIE_DATE) {
         skipped += 1;
         continue;
       }
@@ -470,14 +604,14 @@ export async function generateShowtimes({
       });
 
       for (const candidate of candidates) {
-        if (createdForMovieDate >= MAX_SHOWTIMES_PER_MOVIE_DATE) break;
+        if (createdForMovieDate >= TARGET_SHOWTIMES_PER_MOVIE_DATE) break;
         if (usedSlots.has(candidate.slot)) continue;
 
         const result = await tryCreateShowtime({
           movie,
           cinema: candidate.cinema,
           rooms: candidate.rooms,
-          date,
+          dateKey,
           slot: candidate.slot,
           plannedShowtimes,
           durationMinutes: movieDuration,
@@ -490,16 +624,81 @@ export async function generateShowtimes({
         }
         if (result.skipped) skipped += 1;
       }
+
+      // Pass 2: guarantee every movie has at least MIN_DEMO_SHOWTIMES_PER_DATE demo showtimes
+      // per day even when strict 140-minute room windows across existing movies are already full.
+      while (createdForMovieDate < MIN_DEMO_SHOWTIMES_PER_DATE) {
+        const fallback = await tryCreateDemoFallbackShowtime({
+          movie,
+          dateKey,
+          cinemas,
+          roomsByCinema,
+          usedSlots,
+          plannedShowtimes,
+          durationMinutes: movieDuration,
+        });
+        if (!fallback.created) break;
+        created += 1;
+        createdForMovieDate += 1;
+        usedSlots.add(fallback.slot);
+      }
     }
   }
 
   return {
     created,
     skipped,
-    days: safeDays,
+    days: dateKeys.length,
     movies,
     cinemas,
   };
+}
+
+export async function ensureUpcomingShowtimesForMovie(
+  movieId,
+  { days = DEFAULT_SHOWTIME_DAYS, date = null, metadata = {} } = {},
+) {
+  if (!movieId) return { movie: null, missingDateKeys: [] };
+
+  const dedupeKey = `${movieId}:${date || "upcoming"}`;
+  if (inFlightGenerations.has(dedupeKey)) {
+    return inFlightGenerations.get(dedupeKey);
+  }
+
+  const work = (async () => {
+    const movie = await ensureMovieForShowtimes(movieId, metadata);
+    if (!movie) return { movie: null, missingDateKeys: [] };
+
+    const requiredDates =
+      date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? [date]
+        : getUpcomingDateKeys(days);
+
+    const existingDates = await Showtime.distinct("date", {
+      movieId: movie._id,
+      date: { $in: requiredDates },
+      status: { $in: ["ACTIVE", "OPEN", "SCHEDULED"] },
+    });
+    const existingSet = new Set(existingDates);
+    const missingDateKeys = requiredDates.filter((d) => !existingSet.has(d));
+
+    if (missingDateKeys.length > 0) {
+      await generateShowtimes({
+        movieId: movie._id,
+        targetDates: missingDateKeys,
+        metadata,
+      });
+    }
+
+    return { movie, missingDateKeys };
+  })();
+
+  inFlightGenerations.set(dedupeKey, work);
+  try {
+    return await work;
+  } finally {
+    inFlightGenerations.delete(dedupeKey);
+  }
 }
 
 export function normalizeShowtimeStatus(status) {
