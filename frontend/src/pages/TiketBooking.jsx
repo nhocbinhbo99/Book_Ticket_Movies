@@ -49,25 +49,30 @@ const formatShowtimeText = (showtime) => {
 };
 
 function buildDateOptions(showtimes) {
-  const keys = new Set(
-    showtimes.map((showtime) => showtime.date).filter(Boolean),
-  );
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const todayKey = getDateKey(today);
+  const upcomingKeys = new Set();
 
   for (let index = 0; index < 7; index += 1) {
     const date = new Date(today);
     date.setDate(today.getDate() + index);
-    keys.add(getDateKey(date));
+    upcomingKeys.add(getDateKey(date));
   }
 
-  return Array.from(keys)
+  for (const showtime of showtimes) {
+    if (showtime.date && showtime.date >= todayKey) {
+      upcomingKeys.add(showtime.date);
+    }
+  }
+
+  return Array.from(upcomingKeys)
     .sort()
     .slice(0, 7)
     .map((dateKey) => ({
       dateKey,
       label: formatDateLabel(dateKey),
-      isToday: dateKey === getDateKey(today),
+      isToday: dateKey === todayKey,
     }));
 }
 
@@ -274,9 +279,14 @@ export default function TicketBooking() {
         );
         let nextShowtimes = Array.isArray(data) ? data : [];
 
+        const expectedDates = buildDateOptions([]).map((d) => d.dateKey);
+        const presentDates = new Set(nextShowtimes.map((s) => s.date));
+        const hasMissingDate = expectedDates.some((d) => !presentDates.has(d));
+
         if (
-          nextShowtimes.length === 0 &&
-          !generatedMoviesRef.current.has(id)
+          (nextShowtimes.length === 0 || hasMissingDate) &&
+          !generatedMoviesRef.current.has(id) &&
+          (movie || nextShowtimes.length === 0)
         ) {
           generatedMoviesRef.current.add(id);
           await generateShowtimes({
@@ -304,7 +314,9 @@ export default function TicketBooking() {
 
         if (controller.signal.aborted) return;
 
-        showtimeCacheRef.current.set(cacheKey, nextShowtimes);
+        if (nextShowtimes.length > 0) {
+          showtimeCacheRef.current.set(cacheKey, nextShowtimes);
+        }
         setShowtimes(nextShowtimes);
         setSelectedDate((currentDate) => {
           if (nextShowtimes.some((showtime) => showtime.date === currentDate)) {

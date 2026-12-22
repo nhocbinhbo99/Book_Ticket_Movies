@@ -8,7 +8,9 @@ import {
 } from "../services/roomLayoutService.js";
 import {
   MAX_SHOWTIMES_PER_MOVIE_DATE,
-  findMovieForShowtimes,
+  ensureUpcomingShowtimesForMovie,
+  formatDateKey,
+  formatTimeLabel,
   generateShowtimes,
   serializeShowtime,
 } from "../services/showtimeService.js";
@@ -25,8 +27,7 @@ function getSoldSeatMap(tickets) {
 }
 
 function getStartTimeLabel(value) {
-  const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return formatTimeLabel(new Date(value));
 }
 
 function limitRawShowtimesPerMovieDate(showtimes) {
@@ -74,9 +75,10 @@ function limitRawShowtimesPerMovieDate(showtimes) {
 }
 
 async function fetchShowtimes(filter) {
+  const maxRows = filter.movieId ? 300 : 200;
   const showtimes = await Showtime.find(filter)
     .sort({ startTime: 1 })
-    .limit(50)
+    .limit(maxRows)
     .lean();
   const limitedShowtimes = limitRawShowtimesPerMovieDate(showtimes);
 
@@ -146,7 +148,10 @@ export const getShowtimes = async (req, res) => {
     };
 
     if (movieId) {
-      const movie = await findMovieForShowtimes(movieId);
+      const { movie } = await ensureUpcomingShowtimesForMovie(movieId, {
+        days: 7,
+        date: date || null,
+      });
       if (!movie) {
         return res.status(200).json([]);
       }
@@ -157,9 +162,7 @@ export const getShowtimes = async (req, res) => {
     if (date) {
       filter.date = date;
     } else {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      filter.startTime = { $gte: today };
+      filter.date = { $gte: formatDateKey(new Date()) };
     }
 
     if (cinemaId) {
