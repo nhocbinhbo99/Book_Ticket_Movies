@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Check, Clock, Copy, QrCode, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -47,6 +47,7 @@ export default function PaymentPage() {
   const [vietqrOrder, setVietqrOrder] = useState(null);
   const [copiedField, setCopiedField] = useState("");
   const [remainingMs, setRemainingMs] = useState(10 * 60 * 1000);
+  const hasInitializedQrRef = useRef(false);
 
   const paymentMethodLabel = {
     vietqr: "VietQR (Chuyển khoản 24/7)",
@@ -106,8 +107,10 @@ export default function PaymentPage() {
       !authLoading &&
       authToken &&
       paymentMethod === "vietqr" &&
-      !vietqrOrder
+      !vietqrOrder &&
+      !hasInitializedQrRef.current
     ) {
+      hasInitializedQrRef.current = true;
       initVietQROrder();
     }
   }, [state, authLoading, authToken, paymentMethod, vietqrOrder, initVietQROrder]);
@@ -392,7 +395,7 @@ export default function PaymentPage() {
                   Tổng tiền
                 </span>
                   <span className="text-3xl font-bold text-yellow-400">
-                  {totalPrice.toLocaleString("vi-VN")}đ
+                  {(vietqrOrder?.totalAmount ?? totalPrice).toLocaleString("vi-VN")}đ
                 </span>
                 </div>
               </div>
@@ -540,8 +543,8 @@ function InfoCard({ label, value }) {
 function SummaryRow({ label, value }) {
   return (
       <div className="flex items-start justify-between gap-4">
-        <span className="text-white/55">{label}</span>
-        <span className="max-w-[180px] text-right font-medium text-white">
+        <span className="shrink-0 text-white/55">{label}</span>
+        <span className="min-w-0 max-w-[200px] break-all text-right font-medium text-white">
         {value}
       </span>
       </div>

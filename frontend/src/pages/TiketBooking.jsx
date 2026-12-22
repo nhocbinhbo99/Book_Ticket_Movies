@@ -5,11 +5,20 @@ import { io } from "socket.io-client";
 import LegendItems from "../components/LegendItems";
 import PaymentPopup from "../components/PaymentPopup";
 import SeatRealtime from "../components/SeatRealtime";
+import { useAuth } from "../context/AuthContext";
 import {
   generateShowtimes,
   getShowtimeSeats,
   getShowtimes,
 } from "../services/showtimes";
+
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.VITE_API_URL
+    ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, "")
+    : "") ||
+  (typeof window !== "undefined" ? window.location.origin : "");
 
 const MAX_SHOWTIMES_PER_DATE = 9;
 
@@ -144,26 +153,40 @@ export default function TicketBooking() {
     selectedShowtimeIdRef.current = selectedShowtimeId;
   }, [selectedShowtimeId]);
 
-  // We need to parse user from local storage to get their ID, assuming standard JWT/user storage
-  const currentUser = useMemo(() => {
-    try {
-      const userStr = localStorage.getItem("user") || localStorage.getItem("userInfo");
-      return userStr ? JSON.parse(userStr) : { _id: "guest_" + Math.random().toString(36).substr(2, 9) };
-    } catch {
-      return { _id: "guest_" + Math.random().toString(36).substr(2, 9) };
+  const { user: authUser } = useAuth();
+
+  // Match backend JWT user id when signed in, or keep a stable guest id for this tab session
+  const currentUserId = useMemo(() => {
+    const loggedInId = authUser?.id || authUser?._id;
+    if (loggedInId) return String(loggedInId);
+
+    if (typeof window !== "undefined") {
+      try {
+        const key = "tf_guest_socket_id";
+        let guestId = window.sessionStorage.getItem(key);
+        if (!guestId) {
+          guestId = "guest_" + Math.random().toString(36).slice(2, 11);
+          window.sessionStorage.setItem(key, guestId);
+        }
+        return guestId;
+      } catch {
+        // Fallback when sessionStorage is unavailable
+      }
     }
-  }, []);
+
+    return "guest_session";
+  }, [authUser]);
 
   useEffect(() => {
-    // Initialize socket once on mount
-    const socket = io(import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_BASE_URL || window.location.origin);
+    // Initialize socket against backend server URL
+    const socket = io(SOCKET_URL);
     socketRef.current = socket;
 
     socket.on("connect", () => {
       if (selectedShowtimeIdRef.current) {
         socket.emit("join:showtime", {
           showtimeId: selectedShowtimeIdRef.current,
-          userId: currentUser._id,
+          userId: currentUserId,
         });
       }
     });
@@ -222,7 +245,7 @@ export default function TicketBooking() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [currentUser._id]);
+  }, [currentUserId]);
 
   useEffect(() => {
     let ignore = false;
@@ -396,7 +419,7 @@ export default function TicketBooking() {
     if (socketRef.current) {
       socketRef.current.emit("join:showtime", {
         showtimeId: selectedShowtimeId,
-        userId: currentUser._id
+        userId: currentUserId
       });
     }
 
@@ -439,7 +462,7 @@ export default function TicketBooking() {
     return () => {
       controller.abort();
     };
-  }, [selectedShowtimeId, currentUser._id, seatReloadKey]);
+  }, [selectedShowtimeId, currentUserId, seatReloadKey]);
 
   if (movieError) {
     return (
@@ -682,13 +705,13 @@ export default function TicketBooking() {
                         selectedSeat={selectedSeat}
                         cinemaData={activeSeatData}
                         heldSeats={heldSeats}
-                        currentUserId={currentUser._id}
+                        currentUserId={currentUserId}
                         onSeatHold={(seatCode) => {
                           if (socketRef.current) {
                             socketRef.current.emit("seat:hold", {
                               showtimeId: selectedShowtimeId,
                               seatCode,
-                              userId: currentUser._id
+                              userId: currentUserId
                             });
                           }
                         }}
@@ -697,7 +720,7 @@ export default function TicketBooking() {
                             socketRef.current.emit("seat:unhold", {
                               showtimeId: selectedShowtimeId,
                               seatCode,
-                              userId: currentUser._id
+                              userId: currentUserId
                             });
                           }
                         }}

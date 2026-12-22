@@ -72,11 +72,28 @@ io.on("connection", (socket) => {
 
   socket.on("seat:hold", ({ showtimeId, seatCode, userId }) => {
     const key = `${showtimeId}:${seatCode}`;
-    
-    if (heldSeatsMap.has(key)) return; // Already held
+    const existing = heldSeatsMap.get(key);
+    const now = Date.now();
+
+    if (existing && existing.expiresAt > now) {
+      const existingUser = String(existing.userId || "");
+      const nextUser = String(userId || "");
+      const sameUser = existingUser === nextUser;
+      const guestToAuthTakeover = existingUser.startsWith("guest_") && nextUser && !nextUser.startsWith("guest_");
+      if (!sameUser && !guestToAuthTakeover) {
+        return; // Held by another active authenticated user
+      }
+    }
+
+    if (existing) {
+      clearTimeout(existing.timer);
+      if (existing.userId && userHeldSeats.has(existing.userId)) {
+        userHeldSeats.get(existing.userId).delete(key);
+      }
+    }
 
     const timerDuration = 600000; // 10 minutes
-    const expiresAt = Date.now() + timerDuration;
+    const expiresAt = now + timerDuration;
     
     const timer = setTimeout(() => {
       heldSeatsMap.delete(key);

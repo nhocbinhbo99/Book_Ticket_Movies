@@ -356,13 +356,15 @@ export const createVietQROrder = async (req, res) => {
       });
     }
 
-    // Check if held by another user in Socket heldSeatsMap
+    // Only block if held by another authenticated user (allow seamless takeover from stale/guest holds)
     const now = Date.now();
     if (req.heldSeatsMap) {
       const conflictSeats = [];
       for (const seatCode of selectedSeats) {
         const held = req.heldSeatsMap.get(`${String(showtime._id)}:${seatCode}`);
-        if (held && held.expiresAt > now && String(held.userId) !== String(currentUser._id)) {
+        const heldUserId = String(held?.userId || "");
+        const isGuestHold = !heldUserId || heldUserId.startsWith("guest_");
+        if (held && held.expiresAt > now && !isGuestHold && heldUserId !== String(currentUser._id)) {
           conflictSeats.push(seatCode);
         }
       }
@@ -375,9 +377,11 @@ export const createVietQROrder = async (req, res) => {
     }
 
     const roomData = serializeRoomLayoutForShowtime(layout, showtime);
+    const fallbackBasePrice = Number(showtime.price ?? showtime.basePrice) || 70000;
     const authoritativeSeats = selectedSeats.map((seatCode) => {
-      const seatType = getSeatTypeForCode(seatCode, layout);
-      const price = getSeatPriceForCode(seatCode, layout, showtime);
+      const seatType = getSeatTypeForCode(layout, seatCode);
+      const layoutPrice = getSeatPriceForCode(layout, seatCode);
+      const price = layoutPrice > 0 ? layoutPrice : fallbackBasePrice;
       return { seatCode, seatType, price };
     });
     const totalAmount = authoritativeSeats.reduce((sum, s) => sum + s.price, 0);
@@ -390,11 +394,11 @@ export const createVietQROrder = async (req, res) => {
       showtimeId: showtime._id,
       userId: currentUser._id,
       orderCode,
-      movieTitle: String(movieTitle || "").trim(),
-      cinemaId: String(showtime.cinemaId?._id || showtime.cinemaId || ""),
-      cinemaName: showtime.cinemaId?.name || roomData.cinemaName || "",
-      screenId: String(showtime.roomId?._id || showtime.roomId || ""),
-      roomName: showtime.roomId?.name || roomData.roomName || "",
+      movieTitle: String(movieTitle || showtime.movieId?.tmdbRaw?.title || "").trim(),
+      cinemaId: roomData.cinemaId || String(showtime.cinemaId?._id || showtime.cinemaId || ""),
+      cinemaName: roomData.cinemaName || showtime.cinemaId?.name || "",
+      screenId: roomData.screenId || String(showtime.roomId?._id || showtime.roomId || ""),
+      roomName: roomData.roomName || showtime.roomId?.name || "",
       selectedSeats,
       seats: authoritativeSeats,
       paymentMethod: paymentMethod || "vietqr",
@@ -407,6 +411,45 @@ export const createVietQROrder = async (req, res) => {
       vietqrUrl,
       expiresAt,
     });
+
+    // Claim socket holds under the authenticated user for the 10-minute payment window
+    if (req.heldSeatsMap) {
+      const showtimeIdStr = String(showtime._id);
+      const authUserId = String(currentUser._id);
+      const holdExp = expiresAt.getTime();
+
+      for (const seatCode of selectedSeats) {
+        const key = `${showtimeIdStr}:${seatCode}`;
+        const prevHold = req.heldSeatsMap.get(key);
+        if (prevHold) {
+          clearTimeout(prevHold.timer);
+          if (prevHold.userId && req.userHeldSeats?.has(prevHold.userId)) {
+            req.userHeldSeats.get(prevHold.userId).delete(key);
+          }
+        }
+        const timer = setTimeout(() => {
+          req.heldSeatsMap.delete(key);
+          if (req.userHeldSeats?.has(authUserId)) {
+            req.userHeldSeats.get(authUserId).delete(key);
+          }
+          req.io?.to(showtimeIdStr).emit("seat:released", { seatCode, showtimeId: showtimeIdStr });
+        }, HOLD_DURATION_MS);
+
+        req.heldSeatsMap.set(key, { userId: authUserId, timer, expiresAt: holdExp });
+        if (req.userHeldSeats) {
+          if (!req.userHeldSeats.has(authUserId)) {
+            req.userHeldSeats.set(authUserId, new Set());
+          }
+          req.userHeldSeats.get(authUserId).add(key);
+        }
+        req.io?.to(showtimeIdStr).emit("seat:held", {
+          seatCode,
+          userId: authUserId,
+          expiresAt: holdExp,
+          showtimeId: showtimeIdStr,
+        });
+      }
+    }
 
     return res.status(201).json({
       success: true,
@@ -545,6 +588,9 @@ export const confirmVietQROrder = async (req, res) => {
         if (held) {
           clearTimeout(held.timer);
           req.heldSeatsMap.delete(key);
+          if (held.userId && req.userHeldSeats?.has(held.userId)) {
+            req.userHeldSeats.get(held.userId).delete(key);
+          }
         }
         if (req.userHeldSeats && booking.userId && req.userHeldSeats.has(String(booking.userId))) {
           req.userHeldSeats.get(String(booking.userId)).delete(key);
