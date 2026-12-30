@@ -11,8 +11,10 @@ import {
   ShieldCheck,
   Ticket,
 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 const SUPPORT_EMAIL = "congblade92@gmail.com";
+const GUIDE_ICONS = [Ticket, HelpCircle, CreditCard, ShieldCheck];
 const API_URL =
   (import.meta.env.VITE_API_URL || "").replace(/\/$/, "") ||
   ((import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")
@@ -41,38 +43,19 @@ function PageShell({ badge, title, subtitle, children }) {
 }
 
 export function HelpPage() {
-  const guides = [
-    {
-      icon: Ticket,
-      title: "1. Chọn phim và suất chiếu",
-      desc: "Truy cập trang Danh sách phim hoặc trang chủ, chọn phim đang chiếu và nhấn Đặt vé để xem lịch chiếu theo ngày và phòng.",
-    },
-    {
-      icon: HelpCircle,
-      title: "2. Chọn ghế real-time",
-      desc: "Ghế bạn chọn sẽ được hệ thống giữ tạm trong 10 phút qua Socket.IO để tránh trùng lặp với người dùng khác.",
-    },
-    {
-      icon: CreditCard,
-      title: "3. Thanh toán qua VietQR",
-      desc: "Mở ứng dụng ngân hàng để quét mã VietQR theo đúng số tiền và mã đơn hàng, sau đó xác nhận để nhận mã QR vé điện tử ngay lập tức.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "4. Kiểm tra vé đã đặt",
-      desc: "Vào mục Vé của tôi trên thanh điều hướng để xem lại lịch sử đặt vé và mã QR check-in tại rạp.",
-    },
-  ];
+  const { t } = useLanguage();
+  const rawGuides = t("support.help.guides");
+  const guides = Array.isArray(rawGuides) ? rawGuides : [];
 
   return (
     <PageShell
-      badge="Trung tâm trợ giúp"
-      title="Hướng dẫn đặt vé trên TicketFlix"
-      subtitle="Quy trình đặt vé trực tuyến nhanh chóng, minh bạch và giữ ghế theo thời gian thực."
+      badge={t("support.help.badge")}
+      title={t("support.help.title")}
+      subtitle={t("support.help.subtitle")}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        {guides.map((item) => {
-          const Icon = item.icon;
+        {guides.map((item, idx) => {
+          const Icon = GUIDE_ICONS[idx % GUIDE_ICONS.length];
           return (
             <div
               key={item.title}
@@ -90,23 +73,21 @@ export function HelpPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6">
         <div>
-          <h2 className="text-lg font-semibold">Vẫn cần hỗ trợ thêm?</h2>
-          <p className="mt-1 text-sm text-white/70">
-            Xem các câu hỏi thường gặp hoặc gửi yêu cầu trực tiếp cho chúng tôi.
-          </p>
+          <h2 className="text-lg font-semibold">{t("support.help.moreTitle")}</h2>
+          <p className="mt-1 text-sm text-white/70">{t("support.help.moreDesc")}</p>
         </div>
         <div className="flex gap-3">
           <Link
             to="/faq"
             className="rounded-xl border border-[#2B3444] bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
           >
-            Xem FAQ
+            {t("support.help.viewFaqBtn")}
           </Link>
           <Link
             to="/contact"
             className="rounded-xl bg-[#F6C453] px-4 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
           >
-            Liên hệ hỗ trợ
+            {t("support.help.contactBtn")}
           </Link>
         </div>
       </div>
@@ -116,30 +97,15 @@ export function HelpPage() {
 
 export function FaqPage() {
   const [openIndex, setOpenIndex] = useState(0);
-  const faqs = [
-    {
-      q: "Ghế được giữ trong bao lâu khi tôi đang thanh toán?",
-      a: "Hệ thống giữ ghế tạm thời trong vòng 10 phút kể từ lúc bạn chọn ghế hoặc khởi tạo mã VietQR. Nếu quá thời gian này, ghế sẽ tự động mở lại cho khách hàng khác.",
-    },
-    {
-      q: "Tôi có cần đăng nhập để đặt vé không?",
-      a: "Có. Bạn cần đăng nhập để hệ thống lưu vé vào tài khoản, xuất mã QR check-in và hiển thị lịch sử giao dịch trong mục Vé của tôi.",
-    },
-    {
-      q: "Thanh toán VietQR hoạt động như thế nào?",
-      a: "Hệ thống tạo mã QR chuẩn Napas 247 với sẵn số tiền và nội dung chuyển khoản theo mã đơn hàng (TF...). Sau khi chuyển khoản và xác nhận, vé điện tử kèm mã QR sẽ được cấp ngay.",
-    },
-    {
-      q: "Tôi có thể xem lại mã QR vé ở đâu?",
-      a: "Bạn có thể truy cập mục Vé của tôi trên thanh menu và chọn chi tiết vé để xem mã QR bất kỳ lúc nào.",
-    },
-  ];
+  const { t } = useLanguage();
+  const rawFaqs = t("support.faq.items");
+  const faqs = Array.isArray(rawFaqs) ? rawFaqs : [];
 
   return (
     <PageShell
-      badge="FAQ"
-      title="Câu hỏi thường gặp"
-      subtitle="Giải đáp nhanh các thắc mắc phổ biến về đặt vé, giữ ghế và thanh toán."
+      badge={t("support.faq.badge")}
+      title={t("support.faq.title")}
+      subtitle={t("support.faq.subtitle")}
     >
       <div className="space-y-3">
         {faqs.map((item, idx) => {
@@ -176,6 +142,7 @@ export function FaqPage() {
 }
 
 export function ContactPage() {
+  const { t, localizeError } = useLanguage();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -201,37 +168,37 @@ export function ContactPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Không thể gửi tin nhắn lúc này.");
+        throw new Error(data.message || t("support.contact.errSend"));
       }
       setSubmitted(true);
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
-      setError(err.message || "Không thể kết nối máy chủ.");
+      setError(localizeError(err.message, "support.contact.errNetwork"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const mailtoFallback = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-    `[TicketFlix] Liên hệ từ ${form.name.trim() || "Khách hàng"}`
+    `${t("support.contact.subjectPrefix")} ${form.name.trim() || t("support.contact.defaultSender")}`,
   )}&body=${encodeURIComponent(
-    `${form.message.trim()}\n\nEmail phản hồi: ${form.email.trim()}`
+    `${form.message.trim()}\n\n${t("support.contact.replyEmailPrefix")} ${form.email.trim()}`,
   )}`;
 
   return (
     <PageShell
-      badge="Liên hệ"
-      title="Kết nối với TicketFlix"
-      subtitle="Gửi góp ý, báo lỗi hoặc liên hệ hỗ trợ đặt vé."
+      badge={t("support.contact.badge")}
+      title={t("support.contact.title")}
+      subtitle={t("support.contact.subtitle")}
     >
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6">
-          <h2 className="text-xl font-semibold">Thông tin liên hệ</h2>
+          <h2 className="text-xl font-semibold">{t("support.contact.infoTitle")}</h2>
           <div className="space-y-3 text-sm text-white/80">
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#F6C453]" />
               <span>
-                Email hỗ trợ:{" "}
+                {t("support.contact.supportEmailLabel")}{" "}
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
                   className="font-medium text-[#F6C453] hover:underline"
@@ -242,7 +209,7 @@ export function ContactPage() {
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F6C453]" />
-              <span>Địa chỉ: Quận Gò Vấp, TP. Hồ Chí Minh</span>
+              <span>{t("support.contact.addressLabel")}</span>
             </div>
           </div>
         </div>
@@ -251,14 +218,14 @@ export function ContactPage() {
           onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6"
         >
-          <h2 className="text-xl font-semibold">Gửi tin nhắn</h2>
+          <h2 className="text-xl font-semibold">{t("support.contact.formTitle")}</h2>
           {submitted ? (
             <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
-                <p className="font-semibold">Đã gửi tin nhắn thành công!</p>
+                <p className="font-semibold">{t("support.contact.sentTitle")}</p>
                 <p className="mt-1 text-emerald-200/80">
-                  Cảm ơn bạn đã liên hệ. Chúng tôi sẽ phản hồi qua email trong thời gian sớm nhất.
+                  {t("support.contact.sentDesc")}
                 </p>
               </div>
             </div>
@@ -270,7 +237,7 @@ export function ContactPage() {
               <div>
                 <p className="font-semibold">{error}</p>
                 <p className="mt-1 text-rose-200/80">
-                  Bạn có thể gửi email trực tiếp qua{" "}
+                  {t("support.contact.fallbackPrefix")}{" "}
                   <a
                     href={mailtoFallback}
                     className="font-semibold text-[#F6C453] underline"
@@ -285,7 +252,7 @@ export function ContactPage() {
 
           <div>
             <label htmlFor="contact-name" className="mb-1.5 block text-sm text-white/75">
-              Họ và tên
+              {t("support.contact.nameLabel")}
             </label>
             <input
               id="contact-name"
@@ -293,14 +260,14 @@ export function ContactPage() {
               required
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Nguyễn Văn A"
+              placeholder={t("support.contact.namePlaceholder")}
               className="w-full rounded-xl border border-[#2B3444] bg-[#0D1017] px-4 py-2.5 text-sm text-white outline-none focus:border-[#F6C453]"
             />
           </div>
 
           <div>
             <label htmlFor="contact-email" className="mb-1.5 block text-sm text-white/75">
-              Email
+              {t("support.contact.emailLabel")}
             </label>
             <input
               id="contact-email"
@@ -308,14 +275,14 @@ export function ContactPage() {
               required
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              placeholder="ban@example.com"
+              placeholder={t("support.contact.emailPlaceholder")}
               className="w-full rounded-xl border border-[#2B3444] bg-[#0D1017] px-4 py-2.5 text-sm text-white outline-none focus:border-[#F6C453]"
             />
           </div>
 
           <div>
             <label htmlFor="contact-msg" className="mb-1.5 block text-sm text-white/75">
-              Nội dung
+              {t("support.contact.msgLabel")}
             </label>
             <textarea
               id="contact-msg"
@@ -323,7 +290,7 @@ export function ContactPage() {
               required
               value={form.message}
               onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-              placeholder="Nhập nội dung cần hỗ trợ..."
+              placeholder={t("support.contact.msgPlaceholder")}
               className="w-full rounded-xl border border-[#2B3444] bg-[#0D1017] px-4 py-2.5 text-sm text-white outline-none focus:border-[#F6C453]"
             />
           </div>
@@ -333,7 +300,7 @@ export function ContactPage() {
             disabled={submitting}
             className="w-full rounded-xl bg-[#F6C453] px-5 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? "Đang gửi..." : "Gửi tin nhắn"}
+            {submitting ? t("support.contact.sendingBtn") : t("support.contact.sendBtn")}
           </button>
         </form>
       </div>
@@ -342,30 +309,25 @@ export function ContactPage() {
 }
 
 export function TermsPage() {
+  const { t } = useLanguage();
   return (
     <PageShell
-      badge="Pháp lý"
-      title="Điều khoản sử dụng"
-      subtitle="Quy định chung khi sử dụng nền tảng đặt vé trực tuyến TicketFlix."
+      badge={t("support.terms.badge")}
+      title={t("support.terms.title")}
+      subtitle={t("support.terms.subtitle")}
     >
       <div className="space-y-5 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6 text-sm leading-7 text-white/80">
         <section>
-          <h2 className="text-lg font-semibold text-white">1. Phạm vi dịch vụ</h2>
-          <p className="mt-1">
-            TicketFlix cung cấp công cụ tra cứu lịch chiếu, chọn ghế theo thời gian thực và đặt vé xem phim trực tuyến.
-          </p>
+          <h2 className="text-lg font-semibold text-white">{t("support.terms.s1Title")}</h2>
+          <p className="mt-1">{t("support.terms.s1Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">2. Trách nhiệm tài khoản</h2>
-          <p className="mt-1">
-            Người dùng chịu trách nhiệm bảo mật thông tin đăng nhập và kiểm tra kỹ tên phim, ngày giờ chiếu, rạp và vị trí ghế trước khi xác nhận thanh toán.
-          </p>
+          <h2 className="text-lg font-semibold text-white">{t("support.terms.s2Title")}</h2>
+          <p className="mt-1">{t("support.terms.s2Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">3. Thời gian giữ ghế</h2>
-          <p className="mt-1">
-            Ghế đã chọn được giữ tạm tối đa 10 phút. Đơn hàng chưa hoàn tất thanh toán sau thời gian này sẽ tự động hủy để giải phóng ghế.
-          </p>
+          <h2 className="text-lg font-semibold text-white">{t("support.terms.s3Title")}</h2>
+          <p className="mt-1">{t("support.terms.s3Body")}</p>
         </section>
       </div>
     </PageShell>
@@ -373,29 +335,26 @@ export function TermsPage() {
 }
 
 export function PrivacyPage() {
+  const { t } = useLanguage();
   return (
     <PageShell
-      badge="Bảo mật"
-      title="Chính sách bảo mật"
-      subtitle="Cách TicketFlix thu thập, sử dụng và bảo vệ thông tin cá nhân của bạn."
+      badge={t("support.privacy.badge")}
+      title={t("support.privacy.title")}
+      subtitle={t("support.privacy.subtitle")}
     >
       <div className="space-y-5 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6 text-sm leading-7 text-white/80">
         <section>
-          <h2 className="text-lg font-semibold text-white">1. Dữ liệu thu thập</h2>
-          <p className="mt-1">
-            Chúng tôi chỉ lưu trữ thông tin cần thiết để xác thực tài khoản và xuất vé điện tử: họ tên, email, số điện thoại (nếu có) và lịch sử đặt vé.
-          </p>
+          <h2 className="text-lg font-semibold text-white">{t("support.privacy.s1Title")}</h2>
+          <p className="mt-1">{t("support.privacy.s1Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">2. Bảo vệ mật khẩu & phiên đăng nhập</h2>
-          <p className="mt-1">
-            Mật khẩu được băm một chiều bằng bcrypt trước khi lưu trữ. Phiên làm việc được xác thực bằng JSON Web Token (JWT).
-          </p>
+          <h2 className="text-lg font-semibold text-white">{t("support.privacy.s2Title")}</h2>
+          <p className="mt-1">{t("support.privacy.s2Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">3. Liên hệ về quyền riêng tư</h2>
+          <h2 className="text-lg font-semibold text-white">{t("support.privacy.s3Title")}</h2>
           <p className="mt-1">
-            Mọi yêu cầu chỉnh sửa hoặc xóa dữ liệu tài khoản vui lòng gửi về email{" "}
+            {t("support.privacy.s3Prefix")}{" "}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="font-semibold text-[#F6C453] hover:underline"
@@ -411,30 +370,31 @@ export function PrivacyPage() {
 }
 
 export function PaymentPolicyPage() {
+  const { t } = useLanguage();
   return (
     <PageShell
-      badge="Thanh toán"
-      title="Quy định thanh toán"
-      subtitle="Thông tin về phương thức thanh toán, đối soát đơn hàng và quy định vé điện tử."
+      badge={t("support.paymentPolicy.badge")}
+      title={t("support.paymentPolicy.title")}
+      subtitle={t("support.paymentPolicy.subtitle")}
     >
       <div className="space-y-5 rounded-2xl border border-[#2B3444] bg-[#171D29] p-6 text-sm leading-7 text-white/80">
         <section>
-          <h2 className="text-lg font-semibold text-white">1. Phương thức hỗ trợ</h2>
-          <p className="mt-1">
-            TicketFlix hỗ trợ thanh toán qua mã VietQR (chuẩn Napas 247) và các phương thức mô phỏng (ví điện tử, thẻ quốc tế) phục vụ kiểm thử luồng đặt vé.
-          </p>
+          <h2 className="text-lg font-semibold text-white">
+            {t("support.paymentPolicy.s1Title")}
+          </h2>
+          <p className="mt-1">{t("support.paymentPolicy.s1Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">2. Xác nhận giao dịch & xuất vé</h2>
-          <p className="mt-1">
-            Sau khi thanh toán được xác nhận, hệ thống khóa ghế vĩnh viễn cho suất chiếu đó và cấp mã QR vé điện tử duy nhất cho từng đơn hàng.
-          </p>
+          <h2 className="text-lg font-semibold text-white">
+            {t("support.paymentPolicy.s2Title")}
+          </h2>
+          <p className="mt-1">{t("support.paymentPolicy.s2Body")}</p>
         </section>
         <section>
-          <h2 className="text-lg font-semibold text-white">3. Chính sách hoàn / đổi vé</h2>
-          <p className="mt-1">
-            Vé đã xuất thành công không hỗ trợ hoàn hủy trực tuyến sau khi giao dịch hoàn tất. Vui lòng kiểm tra kỹ thông tin suất chiếu trước khi thanh toán.
-          </p>
+          <h2 className="text-lg font-semibold text-white">
+            {t("support.paymentPolicy.s3Title")}
+          </h2>
+          <p className="mt-1">{t("support.paymentPolicy.s3Body")}</p>
         </section>
       </div>
     </PageShell>
