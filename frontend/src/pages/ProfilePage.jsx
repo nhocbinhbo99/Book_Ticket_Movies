@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { updateProfileApi } from "../services/auth";
 import { getMyBookings } from "../services/bookings";
 import { getFavorites } from "../services/favorites";
@@ -30,7 +31,7 @@ const fadeUp = {
   }),
 };
 
-function AvatarCircle({ user, size = 96, onClick, uploading }) {
+function AvatarCircle({ user, size = 96, onClick, uploading, title }) {
   const initials = user?.fullName
     ? user.fullName
         .split(" ")
@@ -45,7 +46,7 @@ function AvatarCircle({ user, size = 96, onClick, uploading }) {
       type="button"
       className="group relative shrink-0 cursor-pointer rounded-full focus:outline-none"
       onClick={onClick}
-      title="Nhấn để đổi ảnh đại diện"
+      title={title}
       style={{ width: size, height: size }}
     >
       {user?.avatar ? (
@@ -104,6 +105,7 @@ function InfoRow(props) {
     onChange,
     placeholder,
     readOnly,
+    lockedLabel,
   } = props;
   const Icon = props.Icon;
   return (
@@ -133,7 +135,7 @@ function InfoRow(props) {
       </div>
       {readOnly && (
         <span className="shrink-0 rounded-full border border-[#2B3444] bg-white/5 px-2.5 py-0.5 text-[11px] text-white/50">
-          Cố định
+          {lockedLabel}
         </span>
       )}
     </div>
@@ -142,6 +144,7 @@ function InfoRow(props) {
 
 export default function ProfilePage() {
   const { user, token, logout, updateUser } = useAuth();
+  const { t, formatDate, localizeError } = useLanguage();
   const navigate = useNavigate();
   const fileRef = useRef(null);
 
@@ -183,11 +186,8 @@ export default function ProfilePage() {
   }, [token]);
 
   const joinedDate = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("vi-VN", {
-        year: "numeric",
-        month: "long",
-      })
-    : "Thành viên mới";
+    ? formatDate(user.createdAt, { year: "numeric", month: "long" })
+    : t("profile.newMember");
 
   const handleAvatarClick = () => fileRef.current?.click();
 
@@ -195,11 +195,11 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setSaveErr("Chỉ chấp nhận định dạng ảnh");
+      setSaveErr(t("profile.errImageType"));
       return;
     }
     if (file.size > 3 * 1024 * 1024) {
-      setSaveErr("Dung lượng ảnh phải nhỏ hơn 3MB");
+      setSaveErr(t("profile.errImageSize"));
       return;
     }
 
@@ -209,10 +209,10 @@ export default function ProfilePage() {
       const base64 = await resizeImage(file, 256);
       const result = await updateProfileApi(token, { avatar: base64 });
       updateUser(result.user);
-      setSaveMsg("Đã cập nhật ảnh đại diện!");
+      setSaveMsg(t("profile.avatarUpdated"));
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
-      setSaveErr(err.message || "Tải ảnh thất bại");
+      setSaveErr(localizeError(err.message, "profile.errUploadFailed"));
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -228,11 +228,11 @@ export default function ProfilePage() {
         phone: editPhone,
       });
       updateUser(result.user);
-      setSaveMsg("Đã lưu thông tin tài khoản!");
+      setSaveMsg(t("profile.profileSaved"));
       setEditing(false);
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (err) {
-      setSaveErr(err.message || "Lưu thông tin thất bại");
+      setSaveErr(localizeError(err.message, "profile.errSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -292,20 +292,23 @@ export default function ProfilePage() {
               size={96}
               onClick={handleAvatarClick}
               uploading={uploading}
+              title={t("profile.changeAvatarTitle")}
             />
 
             <div className="flex-1 text-center md:text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-                Hồ sơ cá nhân
+                {t("profile.kicker")}
               </p>
               <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-                {user?.fullName || "Khách hàng TicketFlix"}
+                {user?.fullName || t("profile.defaultName")}
               </h1>
               <p className="mt-1 text-sm text-white/65">{user?.email}</p>
               <div className="mt-3 flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2B3444] bg-[#0D1017]/60 px-3 py-1 text-xs text-white/80">
                   <Calendar className="h-3.5 w-3.5 text-[#F6C453]" />
-                  <span>Tham gia: {joinedDate}</span>
+                  <span>
+                    {t("profile.joinedPrefix")} {joinedDate}
+                  </span>
                 </span>
               </div>
             </div>
@@ -317,7 +320,7 @@ export default function ProfilePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[#F6C453] px-4 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
               >
                 <Ticket className="h-4 w-4" />
-                <span>Vé của tôi</span>
+                <span>{t("profile.myTicketsBtn")}</span>
               </button>
               <button
                 type="button"
@@ -325,7 +328,7 @@ export default function ProfilePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Đăng xuất</span>
+                <span>{t("profile.logoutBtn")}</span>
               </button>
             </div>
           </div>
@@ -335,13 +338,13 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard
             Icon={Ticket}
-            label="Vé đã đặt"
+            label={t("profile.statBookedTickets")}
             value={bookingsCount.toString()}
             i={1}
           />
           <StatCard
             Icon={Heart}
-            label="Phim yêu thích"
+            label={t("profile.statFavorites")}
             value={favoritesCount.toString()}
             i={2}
           />
@@ -356,7 +359,9 @@ export default function ProfilePage() {
           className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8"
         >
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-white">Thông tin tài khoản</h2>
+            <h2 className="text-lg font-bold text-white">
+              {t("profile.accountInfoTitle")}
+            </h2>
 
             {!editing ? (
               <button
@@ -369,7 +374,7 @@ export default function ProfilePage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#2B3444] bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#F6C453] hover:text-[#F6C453]"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                <span>Chỉnh sửa</span>
+                <span>{t("common.edit")}</span>
               </button>
             ) : (
               <div className="flex gap-2">
@@ -378,7 +383,7 @@ export default function ProfilePage() {
                   onClick={handleCancelEdit}
                   className="rounded-xl border border-[#2B3444] px-3.5 py-2 text-xs font-medium text-white/70 transition hover:bg-white/5"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -389,7 +394,7 @@ export default function ProfilePage() {
                   {saving && (
                     <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#0D1017] border-t-transparent" />
                   )}
-                  <span>Lưu thay đổi</span>
+                  <span>{t("common.saveChanges")}</span>
                 </button>
               </div>
             )}
@@ -398,34 +403,42 @@ export default function ProfilePage() {
           <div className="space-y-3">
             <InfoRow
               Icon={User}
-              label="Họ và tên"
+              label={t("profile.fullNameLabel")}
               value={editing ? editFullName : user?.fullName}
               editing={editing}
               onChange={setEditFullName}
-              placeholder="Chưa cập nhật"
+              placeholder={t("common.updating")}
+              lockedLabel={t("common.fixedField")}
             />
             <InfoRow
               Icon={Mail}
-              label="Địa chỉ Email"
+              label={t("profile.emailLabel")}
               value={user?.email}
               editing={false}
               placeholder="-"
               readOnly
+              lockedLabel={t("common.fixedField")}
             />
             <InfoRow
               Icon={Phone}
-              label="Số điện thoại"
+              label={t("profile.phoneLabel")}
               value={editing ? editPhone : user?.phone}
               editing={editing}
               onChange={setEditPhone}
-              placeholder="Chưa cập nhật"
+              placeholder={t("common.updating")}
+              lockedLabel={t("common.fixedField")}
             />
             <InfoRow
               Icon={KeyRound}
-              label="Phương thức xác thực"
-              value={user?.googleId ? "Tài khoản Google" : "Email & Mật khẩu"}
+              label={t("profile.authMethodLabel")}
+              value={
+                user?.googleId
+                  ? t("profile.authGoogle")
+                  : t("profile.authPassword")
+              }
               editing={false}
               readOnly
+              lockedLabel={t("common.fixedField")}
             />
           </div>
         </Motion.div>
@@ -441,47 +454,47 @@ export default function ProfilePage() {
           {[
             {
               Icon: Ticket,
-              title: "Vé của tôi",
-              desc: "Xem vé đã đặt và mã QR check-in",
+              title: t("profile.quickTicketsTitle"),
+              desc: t("profile.quickTicketsDesc"),
               path: "/ticket",
             },
             {
               Icon: Film,
-              title: "Lịch chiếu phim",
-              desc: "Khám phá phim đang chiếu và sắp chiếu",
+              title: t("profile.quickMoviesTitle"),
+              desc: t("profile.quickMoviesDesc"),
               path: "/movie",
             },
             {
               Icon: Heart,
-              title: "Danh sách yêu thích",
-              desc: "Các bộ phim bạn đã đánh dấu",
+              title: t("profile.quickFavTitle"),
+              desc: t("profile.quickFavDesc"),
               path: "/favorites",
             },
             {
               Icon: Home,
-              title: "Trang chủ",
-              desc: "Quay về trang chủ TicketFlix",
+              title: t("profile.quickHomeTitle"),
+              desc: t("profile.quickHomeDesc"),
               path: "/",
             },
           ].map((item) => {
             const Icon = item.Icon;
             return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className="group flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 transition hover:border-[#F6C453]/50"
-            >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-white transition-colors group-hover:text-[#F6C453]">
-                  {item.title}
-                </p>
-                <p className="truncate text-xs text-white/60">{item.desc}</p>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition-transform group-hover:translate-x-1 group-hover:text-[#F6C453]" />
-            </Link>
+              <Link
+                key={item.path}
+                to={item.path}
+                className="group flex items-center gap-4 rounded-2xl border border-[#2B3444] bg-[#171D29] p-5 transition hover:border-[#F6C453]/50"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-white transition-colors group-hover:text-[#F6C453]">
+                    {item.title}
+                  </p>
+                  <p className="truncate text-xs text-white/60">{item.desc}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition-transform group-hover:translate-x-1 group-hover:text-[#F6C453]" />
+              </Link>
             );
           })}
         </Motion.div>
@@ -507,9 +520,11 @@ export default function ProfilePage() {
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/15 text-red-400">
                 <LogOut className="h-6 w-6" />
               </div>
-              <h3 className="text-xl font-bold text-white">Đăng xuất tài khoản?</h3>
+              <h3 className="text-xl font-bold text-white">
+                {t("profile.logoutModalTitle")}
+              </h3>
               <p className="mt-2 text-sm text-white/65">
-                Bạn sẽ cần đăng nhập lại để đặt vé và xem lịch sử giao dịch.
+                {t("profile.logoutModalDesc")}
               </p>
               <div className="mt-6 flex gap-3">
                 <button
@@ -517,14 +532,14 @@ export default function ProfilePage() {
                   onClick={() => setShowLogout(false)}
                   className="flex-1 rounded-xl border border-[#2B3444] py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/5"
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="flex-1 rounded-xl bg-red-500 py-2.5 text-sm font-semibold text-white transition hover:bg-red-400"
                 >
-                  Đăng xuất
+                  {t("profile.logoutBtn")}
                 </button>
               </div>
             </Motion.div>
