@@ -22,26 +22,27 @@ const SOCKET_URL =
 
 const MAX_SHOWTIMES_PER_DATE = 9;
 
+const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
+
 const formatCurrency = (amount = 0) =>
   `${Number(amount || 0).toLocaleString("vi-VN")}đ`;
 
-const getDateKey = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+const getDateKey = (date = new Date()) => {
+  const shifted = new Date(date.getTime() + VIETNAM_OFFSET_MS);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(shifted.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
-const parseDateKey = (dateKey) => {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
+const parseDateKey = (dateKey) => new Date(`${dateKey}T12:00:00+07:00`);
 
 const formatDateLabel = (dateKey) =>
   parseDateKey(dateKey).toLocaleDateString("vi-VN", {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
   });
 
 const formatFullDate = (dateKey) =>
@@ -50,6 +51,7 @@ const formatFullDate = (dateKey) =>
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
   });
 
 const formatShowtimeText = (showtime) => {
@@ -58,15 +60,16 @@ const formatShowtimeText = (showtime) => {
 };
 
 function buildDateOptions(showtimes) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayKey = getDateKey(today);
+  const todayKey = getDateKey(new Date());
+  const [year, month, day] = todayKey.split("-").map(Number);
   const upcomingKeys = new Set();
 
   for (let index = 0; index < 7; index += 1) {
-    const date = new Date(today);
-    date.setDate(today.getDate() + index);
-    upcomingKeys.add(getDateKey(date));
+    const dt = new Date(Date.UTC(year, month - 1, day + index, 12, 0, 0));
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(dt.getUTCDate()).padStart(2, "0");
+    upcomingKeys.add(`${y}-${m}-${d}`);
   }
 
   for (const showtime of showtimes) {
@@ -148,6 +151,11 @@ export default function TicketBooking() {
   const generatedMoviesRef = useRef(new Set());
   const socketRef = useRef(null);
   const selectedShowtimeIdRef = useRef("");
+  const movieRef = useRef(null);
+
+  useEffect(() => {
+    movieRef.current = movie;
+  }, [movie]);
 
   useEffect(() => {
     selectedShowtimeIdRef.current = selectedShowtimeId;
@@ -302,31 +310,30 @@ export default function TicketBooking() {
         );
         let nextShowtimes = Array.isArray(data) ? data : [];
 
-        const expectedDates = buildDateOptions([]).map((d) => d.dateKey);
-        const presentDates = new Set(nextShowtimes.map((s) => s.date));
-        const hasMissingDate = expectedDates.some((d) => !presentDates.has(d));
-
         if (
-          (nextShowtimes.length === 0 || hasMissingDate) &&
-          !generatedMoviesRef.current.has(id) &&
-          (movie || nextShowtimes.length === 0)
+          nextShowtimes.length === 0 &&
+          !generatedMoviesRef.current.has(id)
         ) {
           generatedMoviesRef.current.add(id);
-          await generateShowtimes({
-            movieId: id,
-            days: 7,
-            durationMinutes: movie?.runtime,
-            metadata: movie
-              ? {
-                  title: movie.title,
-                  poster: movie.poster_path,
-                  poster_path: movie.poster_path,
-                  releaseDate: movie.release_date,
-                  rating: movie.vote_average,
-                  durationMinutes: movie.runtime,
-                }
-              : undefined,
-          });
+          const currentMovie = movieRef.current;
+          await generateShowtimes(
+            {
+              movieId: id,
+              days: 7,
+              durationMinutes: currentMovie?.runtime,
+              metadata: currentMovie
+                ? {
+                    title: currentMovie.title,
+                    poster: currentMovie.poster_path,
+                    poster_path: currentMovie.poster_path,
+                    releaseDate: currentMovie.release_date,
+                    rating: currentMovie.vote_average,
+                    durationMinutes: currentMovie.runtime,
+                  }
+                : undefined,
+            },
+            { signal: controller.signal },
+          );
 
           data = await getShowtimes(
             { movieId: id },
@@ -362,7 +369,7 @@ export default function TicketBooking() {
     return () => {
       controller.abort();
     };
-  }, [id, movie, showtimeReloadKey]);
+  }, [id, showtimeReloadKey]);
 
   const dateOptions = useMemo(() => buildDateOptions(showtimes), [showtimes]);
 
@@ -581,7 +588,11 @@ export default function TicketBooking() {
                   <span>{showtimeError}</span>
                   <button
                     type="button"
-                    onClick={() => setShowtimeReloadKey((k) => k + 1)}
+                    onClick={() => {
+                      showtimeCacheRef.current.delete(`${id}:upcoming`);
+                      generatedMoviesRef.current.delete(id);
+                      setShowtimeReloadKey((k) => k + 1);
+                    }}
                     className="shrink-0 rounded-lg bg-[#F6C453] px-4 py-2 text-xs font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
                   >
                     Thử lại
