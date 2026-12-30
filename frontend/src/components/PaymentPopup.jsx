@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { QrCode, CreditCard, Wallet, X } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function PaymentPopup({
   isOpen,
@@ -13,6 +14,7 @@ export default function PaymentPopup({
   totalPrice = 0,
 }) {
   const [selectedMethod, setSelectedMethod] = useState("vietqr");
+  const { t, formatCurrency } = useLanguage();
 
   useEffect(() => {
     if (isOpen) {
@@ -31,20 +33,20 @@ export default function PaymentPopup({
   const paymentMethods = [
     {
       id: "vietqr",
-      name: "VietQR (Chuyển khoản 24/7)",
-      desc: "Quét mã QR ngân hàng, xuất vé điện tử ngay",
+      name: t("payment.methods.vietqr.name"),
+      desc: t("payment.methods.vietqr.desc"),
       Icon: QrCode,
     },
     {
       id: "zalopay",
-      name: "Ví điện tử (Demo)",
-      desc: "Mô phỏng thanh toán nhanh qua ví",
+      name: t("payment.methods.zalopay.name"),
+      desc: t("payment.methods.zalopay.desc"),
       Icon: Wallet,
     },
     {
       id: "visa",
-      name: "Thẻ quốc tế (Demo)",
-      desc: "Mô phỏng thanh toán Visa / MasterCard",
+      name: t("payment.methods.visa.name"),
+      desc: t("payment.methods.visa.desc"),
       Icon: CreditCard,
     },
   ];
@@ -62,20 +64,20 @@ export default function PaymentPopup({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng hộp thoại thanh toán"
+            aria-label={t("payment.popupCloseAria")}
             className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-red-500"
           >
             <X className="h-5 w-5" />
           </button>
 
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-            Thanh toán
+            {t("payment.popupKicker")}
           </p>
           <h2 id="payment-popup-title" className="mt-1 text-2xl font-bold sm:text-3xl">
-            Xác nhận đặt vé
+            {t("payment.popupTitle")}
           </h2>
           <p className="mt-1.5 text-sm text-white/65">
-            Kiểm tra thông tin vé và chọn phương thức thanh toán
+            {t("payment.popupSubtitle")}
           </p>
         </div>
 
@@ -85,7 +87,7 @@ export default function PaymentPopup({
           <div className="space-y-5">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <p className="mb-3 text-xs uppercase tracking-[0.25em] text-white/40">
-                Thông tin vé
+                {t("payment.ticketInfo")}
               </p>
 
               <h3 className="text-xl font-bold leading-snug text-white">
@@ -94,24 +96,24 @@ export default function PaymentPopup({
 
               <div className="mt-4 space-y-3 text-sm">
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-2">
-                  <span className="text-white/60">Rạp</span>
+                  <span className="text-white/60">{t("payment.cinema")}</span>
                   <span className="text-right font-medium">{cinemaName}</span>
                 </div>
 
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-2">
-                  <span className="text-white/60">Phòng</span>
+                  <span className="text-white/60">{t("payment.room")}</span>
                   <span className="text-right font-medium">{roomName}</span>
                 </div>
 
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-2">
-                  <span className="text-white/60">Xuất chiếu</span>
+                  <span className="text-white/60">{t("payment.showtime")}</span>
                   <span className="text-right font-medium">
-                    {showtime || "Chưa cập nhật"}
+                    {showtime || t("common.updating")}
                   </span>
                 </div>
 
                 <div className="flex items-start justify-between gap-4">
-                  <span className="text-white/60">Ghế đã chọn</span>
+                  <span className="text-white/60">{t("payment.selectedSeats")}</span>
                   <div className="flex max-w-[220px] flex-wrap justify-end gap-2">
                     {selectedSeats.length > 0 ? (
                       selectedSeats.map((seat) => (
@@ -124,7 +126,7 @@ export default function PaymentPopup({
                       ))
                     ) : (
                       <span className="text-sm text-white/50">
-                        Chưa chọn ghế
+                        {t("payment.noSeats")}
                       </span>
                     )}
                   </div>
@@ -135,10 +137,10 @@ export default function PaymentPopup({
             <div className="rounded-2xl border border-[#4F46E5]/20 bg-gradient-to-r from-[#4F46E5]/15 to-[#7C3AED]/10 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-lg font-semibold text-white/80">
-                  Tổng thanh toán
+                  {t("payment.totalPayment")}
                 </span>
                 <span className="text-3xl font-bold text-yellow-400">
-                  {totalPrice.toLocaleString("vi-VN")}đ
+                  {formatCurrency(totalPrice)}
                 </span>
               </div>
             </div>
@@ -148,7 +150,7 @@ export default function PaymentPopup({
           <div className="space-y-5">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <p className="mb-3 text-xs uppercase tracking-[0.25em] text-white/40">
-                Phương thức thanh toán
+                {t("payment.paymentMethod")}
               </p>
 
               <div className="space-y-3">
@@ -197,10 +199,11 @@ export default function PaymentPopup({
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/80">
-              Sau khi nhấn{" "}
-              <span className="font-semibold">“Xác nhận thanh toán”</span>, hệ
-              thống sẽ chuyển bạn sang màn hình thanh toán với đầy đủ thông tin
-              vé.
+              {t("payment.popupNotePrefix")}{" "}
+              <span className="font-semibold">
+                "{t("payment.popupNoteHighlight")}"
+              </span>
+              {t("payment.popupNoteSuffix")}
             </div>
           </div>
         </div>
@@ -208,10 +211,11 @@ export default function PaymentPopup({
         {/* Footer */}
         <div className="flex flex-col gap-3 border-t border-white/10 bg-white/[0.03] px-6 py-5 sm:flex-row">
           <button
+            type="button"
             onClick={onClose}
             className="flex-1 rounded-2xl border border-white/15 bg-white/5 px-5 py-3 font-semibold text-white transition hover:bg-white/10"
           >
-            Quay lại
+            {t("common.back")}
           </button>
 
           <button
@@ -228,7 +232,7 @@ export default function PaymentPopup({
                 : "bg-[#F6C453] text-[#0D1017] hover:bg-[#f7cf6e]"
             }`}
           >
-            Tiếp tục thanh toán
+            {t("payment.continuePayment")}
           </button>
         </div>
       </div>

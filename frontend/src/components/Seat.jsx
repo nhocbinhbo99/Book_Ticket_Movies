@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext";
 import { cn } from "../lib/utils";
 
 function getRowLabel(index) {
@@ -20,6 +21,7 @@ function getSeatPrice(rowLabel, cinemaData) {
 }
 
 export default function Seat({ setSelectedSeat, selectedSeat, cinemaData }) {
+  const { formatCurrency, translateSeatType } = useLanguage();
   const rows = Number(cinemaData?.rows) || 0;
   const seatPerRow = Number(cinemaData?.seatsPerRow) || 0;
   const soldSeatSet = new Set(cinemaData?.soldSeats || []);
@@ -58,9 +60,11 @@ export default function Seat({ setSelectedSeat, selectedSeat, cinemaData }) {
                   const seatType = getSeatType(rowLabel, cinemaData);
                   const isSoldSeat = soldSeatSet.has(seatId);
                   const isSelected = selectedSeat.includes(seatId);
+                  const priceLabel = formatCurrency(getSeatPrice(rowLabel, cinemaData));
 
                   return (
                     <button
+                      type="button"
                       key={seatId}
                       className={cn(
                         "flex h-10 w-10 items-center justify-center rounded text-[11px] font-semibold transition",
@@ -80,7 +84,7 @@ export default function Seat({ setSelectedSeat, selectedSeat, cinemaData }) {
                           "bg-pink-500 text-white hover:bg-pink-400",
                       )}
                       disabled={isSoldSeat}
-                      title={`${seatId} - ${seatType} - ${getSeatPrice(rowLabel, cinemaData).toLocaleString("vi-VN")}d`}
+                      title={`${seatId} - ${translateSeatType(seatType)} - ${priceLabel}`}
                       onClick={() => handleSelectedSeat(seatId)}
                     >
                       {seatId}
