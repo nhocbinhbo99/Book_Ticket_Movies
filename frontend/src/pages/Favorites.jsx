@@ -2,53 +2,63 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Film, Heart, Star } from "lucide-react";
 import { getFavorites } from "../services/favorites";
+import { getMovieDetail } from "../services/movies";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 function Favorites() {
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const { token, user } = useAuth();
+  const { t, tmdbLang, formatDate } = useLanguage();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!token) {
       navigate("/");
-      return;
+      return undefined;
     }
 
+    let ignore = false;
     const fetchFavorites = async () => {
       setLoading(true);
       try {
         const data = await getFavorites(token);
         if (data?.favorites?.length > 0) {
           const moviePromises = data.favorites.map((id) =>
-            fetch(
-              `https://api.themoviedb.org/3/movie/${id}?api_key=${import.meta.env.VITE_API_KEY}&language=vi-VN`,
-            ).then((res) => res.json()),
+            getMovieDetail(id, tmdbLang),
           );
           const moviesData = await Promise.all(moviePromises);
           const validMovies = moviesData.filter((m) => m && m.id);
-          setMovies(validMovies);
-        } else {
+          if (!ignore) {
+            setMovies(validMovies);
+          }
+        } else if (!ignore) {
           setMovies([]);
         }
       } catch (error) {
         console.error("Error fetching favorites:", error);
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
 
     fetchFavorites();
-  }, [token, navigate]);
+    return () => {
+      ignore = true;
+    };
+  }, [token, navigate, tmdbLang]);
 
-  const MovieCard = ({ movie }) => {
+  const renderMovieCard = (movie) => {
     const releaseDate = movie.release_date
-      ? new Date(movie.release_date).toLocaleDateString("vi-VN")
-      : "Đang cập nhật";
+      ? formatDate(movie.release_date)
+      : t("common.updating");
 
     return (
       <Link
+        key={movie._id || movie.id}
         to={`/movie/${movie._id || movie.id}`}
         className="group relative block overflow-hidden rounded-xl border border-[#2B3444] bg-[#171D29] shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F6C453]/60"
       >
@@ -75,7 +85,7 @@ function Favorites() {
 
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/65 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             <span className="rounded-full bg-[#F6C453] px-5 py-2 text-xs font-bold uppercase tracking-wide text-[#0D1017]">
-              Xem chi tiết
+              {t("favorites.viewDetails")}
             </span>
           </div>
         </div>
@@ -88,9 +98,11 @@ function Favorites() {
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>{releaseDate}</span>
             {movie.runtime > 0 ? (
-              <span>{movie.runtime} phút</span>
+              <span>{t("common.minutesOnly", { mins: movie.runtime })}</span>
             ) : (
-              <span className="font-semibold text-[#F6C453]">Chi tiết →</span>
+              <span className="font-semibold text-[#F6C453]">
+                {t("common.detailsArrow")}
+              </span>
             )}
           </div>
         </div>
@@ -103,7 +115,7 @@ function Favorites() {
       <div className="flex min-h-screen items-center justify-center pt-24">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-2 border-[#F6C453] border-t-transparent" />
-          <p className="text-sm text-white/70">Đang tải danh sách yêu thích…</p>
+          <p className="text-sm text-white/70">{t("favorites.loading")}</p>
         </div>
       </div>
     );
@@ -114,13 +126,15 @@ function Favorites() {
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-            Bộ sưu tập cá nhân
+            {t("favorites.kicker")}
           </p>
           <h1 className="mt-2 text-2xl font-bold sm:text-4xl">
-            Danh sách phim yêu thích
+            {t("favorites.title")}
           </h1>
           <p className="mt-2 text-sm text-white/65">
-            Những bộ phim mà {user?.fullName || "bạn"} đã lưu lại để theo dõi lịch chiếu.
+            {t("favorites.subtitlePrefix")}{" "}
+            {user?.fullName || t("favorites.subtitleDefaultUser")}{" "}
+            {t("favorites.subtitleSuffix")}
           </p>
         </header>
 
@@ -130,24 +144,22 @@ function Favorites() {
               <Heart className="h-7 w-7" />
             </div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">
-              Chưa có phim yêu thích
+              {t("favorites.emptyTitle")}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
-              Bạn chưa lưu bộ phim nào. Nhấn biểu tượng trái tim trên các bộ phim đang chiếu hoặc sắp chiếu để thêm vào đây.
+              {t("favorites.emptyDesc")}
             </p>
             <Link
               to="/movie"
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#F6C453] px-6 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
             >
               <Film className="h-4 w-4" />
-              <span>Khám phá danh sách phim</span>
+              <span>{t("favorites.exploreBtn")}</span>
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
-            {movies.map((movie) => (
-              <MovieCard key={movie._id || movie.id} movie={movie} />
-            ))}
+            {movies.map((movie) => renderMovieCard(movie))}
           </div>
         )}
       </div>

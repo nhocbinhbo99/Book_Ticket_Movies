@@ -2,24 +2,34 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, Heart, MessageSquare } from "lucide-react";
 import { getNowPlayingMovies } from "../services/movies";
+import { useLanguage } from "../context/LanguageContext";
 
 function CinemaNews() {
   const [movies, setMovies] = useState([]);
   const [comments, setComments] = useState({});
   const [openMovieId, setOpenMovieId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { t, tmdbLang, formatDate } = useLanguage();
 
   useEffect(() => {
+    let ignore = false;
     const fetchMovies = async () => {
       try {
-        const nowPlaying = await getNowPlayingMovies(1);
-        setMovies(Array.isArray(nowPlaying) ? nowPlaying.slice(0, 8) : []);
+        const nowPlaying = await getNowPlayingMovies(1, tmdbLang);
+        if (!ignore) {
+          setMovies(Array.isArray(nowPlaying) ? nowPlaying.slice(0, 8) : []);
+        }
       } finally {
-        setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
     fetchMovies();
-  }, []);
+    return () => {
+      ignore = true;
+    };
+  }, [tmdbLang]);
 
   const addComment = (movieId, text) => {
     setComments((prev) => ({
@@ -42,26 +52,26 @@ function CinemaNews() {
       <div className="mx-auto max-w-6xl space-y-8">
         <header className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-            Tiêu điểm điện ảnh
+            {t("news.kicker")}
           </p>
           <h1 className="mt-2 text-2xl font-bold sm:text-4xl">
-            Tin điện ảnh & Phim nổi bật tại rạp
+            {t("news.title")}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-white/70">
-            Cập nhật thông tin các bộ phim đang công chiếu, tóm tắt nội dung và bình luận nhanh từ khán giả.
+            {t("news.subtitle")}
           </p>
         </header>
 
         {loading ? (
           <div className="py-16 text-center text-sm text-white/65">
-            Đang tải tin điện ảnh…
+            {t("news.loading")}
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {movies.map((movie) => {
               const releaseLabel = movie.release_date
-                ? new Date(movie.release_date).toLocaleDateString("vi-VN")
-                : "Đang cập nhật";
+                ? formatDate(movie.release_date)
+                : t("common.updating");
               const isCommentsOpen = openMovieId === movie.id;
               const movieComments = comments[movie.id] || [];
 
@@ -86,7 +96,9 @@ function CinemaNews() {
                     <div>
                       <div className="flex items-center gap-2 text-xs text-[#F6C453]">
                         <Calendar className="h-3.5 w-3.5" />
-                        <span>Khởi chiếu: {releaseLabel}</span>
+                        <span>
+                          {t("news.releasePrefix")} {releaseLabel}
+                        </span>
                       </div>
                       <Link to={`/movie/${movie.id}`}>
                         <h2 className="mt-1.5 text-lg font-bold text-white transition hover:text-[#F6C453]">
@@ -94,7 +106,7 @@ function CinemaNews() {
                         </h2>
                       </Link>
                       <p className="mt-2 line-clamp-3 text-sm leading-6 text-white/70">
-                        {movie.overview || "Đang cập nhật thông tin chi tiết về bộ phim."}
+                        {movie.overview || t("news.fallbackOverview")}
                       </p>
                     </div>
 
@@ -107,14 +119,16 @@ function CinemaNews() {
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 transition hover:text-[#F6C453]"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
-                        <span>Bình luận ({movieComments.length})</span>
+                        <span>
+                          {t("news.commentsLabel", { count: movieComments.length })}
+                        </span>
                       </button>
 
                       <Link
                         to={`/movie/ticketbooking/${movie.id}`}
                         className="rounded-lg bg-[#F6C453] px-3.5 py-1.5 text-xs font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
                       >
-                        Xem suất chiếu
+                        {t("news.viewShowtimes")}
                       </Link>
                     </div>
 
@@ -124,6 +138,8 @@ function CinemaNews() {
                         comments={movieComments}
                         onAdd={addComment}
                         onLike={likeComment}
+                        placeholder={t("news.writeCommentPlaceholder")}
+                        sendLabel={t("common.send")}
                       />
                     )}
                   </div>
@@ -137,7 +153,7 @@ function CinemaNews() {
   );
 }
 
-function CommentBox({ movieId, comments, onAdd, onLike }) {
+function CommentBox({ movieId, comments, onAdd, onLike, placeholder, sendLabel }) {
   const [text, setText] = useState("");
 
   return (
@@ -146,7 +162,7 @@ function CommentBox({ movieId, comments, onAdd, onLike }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Viết bình luận..."
+          placeholder={placeholder}
           className="flex-1 rounded-lg border border-[#2B3444] bg-[#0D1017] px-3 py-1.5 text-xs text-white outline-none focus:border-[#F6C453]"
         />
         <button
@@ -159,7 +175,7 @@ function CommentBox({ movieId, comments, onAdd, onLike }) {
           }}
           className="rounded-lg bg-[#F6C453] px-3 py-1.5 text-xs font-semibold text-[#0D1017]"
         >
-          Gửi
+          {sendLabel}
         </button>
       </div>
 
