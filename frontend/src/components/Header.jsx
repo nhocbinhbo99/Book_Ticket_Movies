@@ -1,12 +1,14 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-import { Menu, Search, Star, X } from "lucide-react";
+import { Globe, Menu, Search, Star, X } from "lucide-react";
 import logo from "../assets/logo.png";
 import { searchMovies } from "../utils/searchMovies";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 function Header() {
   const { user, isLoggedIn } = useAuth();
+  const { lang, setLang, tmdbLang, t } = useLanguage();
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -58,7 +60,7 @@ function Header() {
     setIsSearching(true);
     const debounce = setTimeout(async () => {
       try {
-        const data = await searchMovies(trimmed);
+        const data = await searchMovies(trimmed, tmdbLang);
         setResults(Array.isArray(data) ? data.slice(0, 6) : []);
       } finally {
         setIsSearching(false);
@@ -66,7 +68,7 @@ function Header() {
     }, 350);
 
     return () => clearTimeout(debounce);
-  }, [search]);
+  }, [search, tmdbLang]);
 
   const handleSearch = (e) => {
     setSearch(e.target.value);
@@ -81,16 +83,57 @@ function Header() {
   };
 
   const navItems = [
-    { path: "/", name: "Trang chủ" },
-    { path: "/movie", name: "Phim" },
-    { path: "/news", name: "Tin điện ảnh" },
-    { path: "/ticket", name: "Vé của tôi" },
+    { path: "/", name: t("nav.home") },
+    { path: "/movie", name: t("nav.movies") },
+    { path: "/news", name: t("nav.news") },
+    { path: "/ticket", name: t("nav.tickets") },
   ];
 
   const isNavActive = (itemPath) => {
     if (itemPath === "/") return pathname === "/";
     return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
   };
+
+  const renderLangSwitcher = (compact = false) => (
+    <div
+      role="group"
+      aria-label={t("header.languageLabel")}
+      className={`inline-flex items-center rounded-full border border-[#2B3444] bg-[#171D29]/90 p-0.5 ${
+        compact ? "w-full justify-between px-1 py-1" : ""
+      }`}
+    >
+      {compact && (
+        <span className="inline-flex items-center gap-2 pl-2.5 text-xs font-medium text-white/75">
+          <Globe className="h-3.5 w-3.5 text-[#F6C453]" />
+          {t("header.languageLabel")}
+        </span>
+      )}
+      <div className="inline-flex items-center gap-0.5">
+        {[
+          { code: "vi", label: "VI", title: t("common.switchToVietnamese") },
+          { code: "en", label: "EN", title: t("common.switchToEnglish") },
+        ].map((item) => {
+          const active = lang === item.code;
+          return (
+            <button
+              key={item.code}
+              type="button"
+              title={item.title}
+              aria-pressed={active}
+              onClick={() => setLang(item.code)}
+              className={`rounded-full px-2.5 py-1 text-xs font-bold tracking-wide transition ${
+                active
+                  ? "bg-[#F6C453] text-[#0D1017]"
+                  : "text-white/70 hover:text-white"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <header
@@ -102,7 +145,6 @@ function Header() {
     >
       <div className="mx-auto max-w-7xl px-4 py-3 md:px-6 md:py-3.5">
         <div className="flex items-center justify-between gap-4">
-
           {/* LOGO */}
           <Link to="/" className="group flex shrink-0 items-center gap-2.5">
             <img
@@ -116,7 +158,7 @@ function Header() {
           </Link>
 
           {/* DESKTOP MENU */}
-          <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
+          <nav aria-label={t("nav.ariaMain")} className="hidden items-center gap-1 md:flex">
             {navItems.map((item) => {
               const active = isNavActive(item.path);
               return (
@@ -137,18 +179,17 @@ function Header() {
           </nav>
 
           {/* RIGHT SECTION */}
-          <div className="flex items-center gap-3 md:gap-4">
-
+          <div className="flex items-center gap-2.5 md:gap-3">
             {/* SEARCH BAR - Desktop */}
             <div ref={searchRef} className="relative hidden md:block">
-              <div className={`relative transition-all duration-200 ${isSearchOpen ? "w-72 lg:w-80" : "w-56 lg:w-64"}`}>
+              <div className={`relative transition-all duration-200 ${isSearchOpen ? "w-64 lg:w-72" : "w-48 lg:w-60"}`}>
                 <input
                   type="text"
                   value={search}
                   onChange={handleSearch}
                   onFocus={() => setIsSearchOpen(true)}
-                  placeholder="Tìm phim..."
-                  aria-label="Tìm kiếm phim"
+                  placeholder={t("header.searchPlaceholder")}
+                  aria-label={t("header.searchAria")}
                   className="w-full rounded-full border border-[#2B3444] bg-[#171D29]/90 px-4 py-2 pl-9 text-sm text-white placeholder-white/45 transition focus:border-[#F6C453] focus:bg-[#171D29] focus:outline-none"
                 />
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
@@ -158,15 +199,17 @@ function Header() {
               {isSearchOpen && search.trim().length >= 2 && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-96 overflow-hidden rounded-2xl border border-[#2B3444] bg-[#171D29] shadow-2xl">
                   <div className="border-b border-[#2B3444] px-4 py-2">
-                    <p className="text-xs font-medium text-white/60">Kết quả tìm kiếm</p>
+                    <p className="text-xs font-medium text-white/60">
+                      {t("header.searchResultsTitle")}
+                    </p>
                   </div>
                   {isSearching ? (
                     <p className="px-4 py-5 text-center text-sm text-white/65">
-                      Đang tìm phim…
+                      {t("header.searching")}
                     </p>
                   ) : results.length === 0 ? (
                     <p className="px-4 py-5 text-center text-sm text-white/65">
-                      Không tìm thấy phim phù hợp với “{search.trim()}”.
+                      {t("header.searchNoResults", { query: search.trim() })}
                     </p>
                   ) : (
                     results.map((movie) => (
@@ -190,7 +233,7 @@ function Header() {
                             {movie.title}
                           </p>
                           <p className="mt-1 text-xs text-gray-400">
-                            {movie.release_date?.split("-")[0] || "Sắp chiếu"}
+                            {movie.release_date?.split("-")[0] || t("common.upcoming")}
                           </p>
                           {movie.vote_average > 0 && (
                             <div className="mt-1 inline-flex items-center gap-1 text-xs">
@@ -208,6 +251,9 @@ function Header() {
                 </div>
               )}
             </div>
+
+            {/* LANGUAGE TOGGLE - Desktop */}
+            <div className="hidden md:block">{renderLangSwitcher(false)}</div>
 
             {/* USER MENU */}
             <div className="relative hidden md:block">
@@ -243,7 +289,7 @@ function Header() {
                       : "border-white/20 bg-white/[0.06] text-white hover:border-white/35 hover:bg-white/[0.12]"
                   }`}
                 >
-                  Đăng nhập / Đăng ký
+                  {t("header.authButton")}
                 </Link>
               )}
             </div>
@@ -251,7 +297,7 @@ function Header() {
             {/* MOBILE MENU BUTTON */}
             <button
               type="button"
-              aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              aria-label={mobileMenuOpen ? t("header.closeMenu") : t("header.openMenu")}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="rounded-lg border border-[#2B3444] bg-[#171D29] p-2 text-white transition hover:border-[#F6C453]/50 md:hidden"
@@ -283,13 +329,17 @@ function Header() {
                 </Link>
               );
             })}
+
+            {/* Mobile Language Switcher */}
+            {renderLangSwitcher(true)}
+
             {/* Mobile Auth */}
             <Link
               to={isLoggedIn ? "/profile" : "/account"}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center rounded-xl bg-[#F6C453] px-4 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
             >
-              {isLoggedIn ? "Tài khoản của tôi" : "Đăng nhập / Đăng ký"}
+              {isLoggedIn ? t("header.myAccount") : t("header.authButton")}
             </Link>
 
             {/* Mobile Search */}
@@ -299,8 +349,8 @@ function Header() {
                   type="text"
                   value={search}
                   onChange={handleSearch}
-                  placeholder="Tìm phim..."
-                  aria-label="Tìm kiếm phim trên di động"
+                  placeholder={t("header.searchPlaceholder")}
+                  aria-label={t("header.searchMobileAria")}
                   className="w-full rounded-xl border border-[#2B3444] bg-[#171D29] px-4 py-3 pl-10 text-sm text-white placeholder-white/45 focus:border-[#F6C453] focus:outline-none"
                 />
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />

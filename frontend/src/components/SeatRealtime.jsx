@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext";
 import { cn } from "../lib/utils";
 
 function getRowLabel(index) {
@@ -28,6 +29,7 @@ export default function SeatRealtime({
   onSeatHold,
   onSeatUnhold,
 }) {
+  const { t, formatCurrency, translateSeatType } = useLanguage();
   const rows = Number(cinemaData?.rows) || 0;
   const seatPerRow = Number(cinemaData?.seatsPerRow) || 0;
   const soldSeatSet = new Set(cinemaData?.soldSeats || []);
@@ -86,6 +88,9 @@ export default function SeatRealtime({
                         Math.ceil((heldInfo.expiresAt - Date.now()) / 60000),
                       )
                     : 0;
+                  const seatTooltip = isHeldByOthers
+                    ? t("seat.heldByOther", { minutes: remainingMinutes })
+                    : `${seatId} - ${translateSeatType(seatType)} - ${formatCurrency(getSeatPrice(rowLabel, cinemaData))}`;
 
                   return (
                     <button
@@ -116,11 +121,7 @@ export default function SeatRealtime({
                           "border border-pink-500/80 bg-pink-500/20 text-pink-200 hover:bg-pink-500/35",
                       )}
                       disabled={isSoldSeat || isHeldByOthers}
-                      title={
-                        isHeldByOthers
-                          ? `Ghế đang được giữ - còn ${remainingMinutes} phút`
-                          : `${seatId} · ${seatType} · ${getSeatPrice(rowLabel, cinemaData).toLocaleString("vi-VN")}đ`
-                      }
+                      title={seatTooltip}
                       onClick={() => handleSelectedSeat(seatId)}
                     >
                       {seatId}

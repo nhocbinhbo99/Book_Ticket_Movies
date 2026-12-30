@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Headset, HelpCircle, Mail, MessageSquare, X } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 const FloatingContact = () => {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
 
   return (
     <div className="fixed bottom-20 right-5 z-50 lg:bottom-6">
@@ -11,10 +13,10 @@ const FloatingContact = () => {
         <div className="mb-3 w-72 overflow-hidden rounded-2xl border border-[#2B3444] bg-[#171D29] text-white shadow-2xl">
           <div className="border-b border-[#2B3444] bg-[#0D1017]/80 px-4 py-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F6C453]">
-              Hỗ trợ khách hàng
+              {t("floatingContact.badge")}
             </p>
             <h3 className="mt-0.5 text-sm font-bold text-white">
-              Trung tâm trợ giúp TicketFlix
+              {t("floatingContact.title")}
             </h3>
           </div>
 
@@ -28,8 +30,8 @@ const FloatingContact = () => {
                 <HelpCircle className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-white">Hướng dẫn đặt vé</p>
-                <p className="text-xs text-white/60">Quy trình chọn ghế & VietQR</p>
+                <p className="font-semibold text-white">{t("floatingContact.guideTitle")}</p>
+                <p className="text-xs text-white/60">{t("floatingContact.guideDesc")}</p>
               </div>
             </Link>
 
@@ -42,8 +44,8 @@ const FloatingContact = () => {
                 <MessageSquare className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-white">Câu hỏi thường gặp</p>
-                <p className="text-xs text-white/60">Giải đáp về giữ ghế & vé QR</p>
+                <p className="font-semibold text-white">{t("floatingContact.faqTitle")}</p>
+                <p className="text-xs text-white/60">{t("floatingContact.faqDesc")}</p>
               </div>
             </Link>
 
@@ -56,7 +58,7 @@ const FloatingContact = () => {
                 <Mail className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-white">Gửi yêu cầu hỗ trợ</p>
+                <p className="font-semibold text-white">{t("floatingContact.contactTitle")}</p>
                 <p className="text-xs text-white/60">congblade92@gmail.com</p>
               </div>
             </Link>
@@ -66,7 +68,7 @@ const FloatingContact = () => {
 
       <button
         type="button"
-        aria-label={open ? "Đóng hộp thoại hỗ trợ" : "Mở hộp thoại hỗ trợ"}
+        aria-label={open ? t("floatingContact.closeAria") : t("floatingContact.openAria")}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         className="flex h-12 w-12 items-center justify-center rounded-full border border-[#2B3444] bg-[#171D29] text-[#F6C453] shadow-xl transition hover:border-[#F6C453] hover:bg-[#1e2636]"

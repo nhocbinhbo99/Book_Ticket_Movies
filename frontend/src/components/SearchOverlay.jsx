@@ -1,62 +1,59 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { X } from "lucide-react";
 import { searchMovies } from "../utils/searchMovies";
+import { useLanguage } from "../context/LanguageContext";
 
 function SearchOverlay({ onClose }) {
-
   const [query, setQuery] = useState("");
   const [movies, setMovies] = useState([]);
-
   const navigate = useNavigate();
+  const { t, tmdbLang, formatDate } = useLanguage();
 
   useEffect(() => {
-
     const fetchMovies = async () => {
-
       if (query.length < 2) {
         setMovies([]);
         return;
       }
 
-      const results = await searchMovies(query);
+      const results = await searchMovies(query, tmdbLang);
       setMovies(results);
     };
 
     const debounce = setTimeout(fetchMovies, 400);
 
     return () => clearTimeout(debounce);
-
-  }, [query]);
+  }, [query, tmdbLang]);
 
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 p-10 text-white">
-
+    <div className="fixed inset-0 z-50 bg-black/90 p-10 text-white">
       {/* INPUT */}
-      <div className="max-w-5xl mx-auto mb-10 flex items-center gap-3">
-
+      <div className="mx-auto mb-10 flex max-w-5xl items-center gap-3">
         <input
           autoFocus
-          placeholder="Tìm phim..."
+          placeholder={t("searchOverlay.placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full bg-transparent border-b border-gray-600 text-2xl outline-none pb-2"
+          className="w-full border-b border-gray-600 bg-transparent pb-2 text-2xl outline-none"
         />
 
-        <button onClick={onClose} className="text-3xl">
-          ✕
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("searchOverlay.closeAria")}
+          className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-7 w-7" />
         </button>
-
       </div>
 
       {/* RESULT */}
-      <div className="max-w-5xl mx-auto">
-
-        <p className="text-gray-400 mb-4">Danh sách phim</p>
+      <div className="mx-auto max-w-5xl">
+        <p className="mb-4 text-gray-400">{t("searchOverlay.listHeading")}</p>
 
         {movies.map((movie) => {
-
-          const isUpcoming =
-            new Date(movie.release_date) > new Date();
+          const isUpcoming = new Date(movie.release_date) > new Date();
 
           return (
             <div
@@ -65,50 +62,43 @@ function SearchOverlay({ onClose }) {
                 navigate(`/movie/${movie.id}`);
                 onClose();
               }}
-              className="flex gap-4 items-center py-3 cursor-pointer hover:bg-gray-800 px-3 rounded"
+              className="flex cursor-pointer items-center gap-4 rounded px-3 py-3 hover:bg-gray-800"
             >
-
               <img
                 src={
                   movie.poster_path
                     ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
                     : "https://via.placeholder.com/100"
                 }
+                alt={movie.title}
                 className="w-14 rounded"
               />
 
               <div>
-
-                <p className="font-semibold flex gap-2 items-center">
-
+                <p className="flex items-center gap-2 font-semibold">
                   {movie.title}
 
                   {isUpcoming && (
-                    <span className="text-xs bg-yellow-500 text-black px-2 py-1 rounded">
-                      Sắp chiếu
+                    <span className="rounded bg-yellow-500 px-2 py-1 text-xs text-black">
+                      {t("common.upcoming")}
                     </span>
                   )}
-
                 </p>
 
                 <p className="text-sm text-gray-400">
-                  {movie.release_date}
+                  {formatDate(movie.release_date)}
                 </p>
-
               </div>
-
             </div>
           );
         })}
 
         {movies.length === 0 && query.length >= 2 && (
-          <p className="text-center text-gray-400 mt-10">
-            ❌ Không tìm thấy phim
+          <p className="mt-10 text-center text-gray-400">
+            {t("searchOverlay.noResults")}
           </p>
         )}
-
       </div>
-
     </div>
   );
 }

@@ -2,65 +2,35 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Calendar, MapPin, QrCode, Ticket } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getMyBookings, getStoredAuthToken } from "../services/bookings";
 
-const paymentMethodLabel = {
-  vietqr: "VietQR (Chuyển khoản 24/7)",
-  momo: "MoMo",
-  zalopay: "Ví điện tử (Demo)",
-  visa: "Thẻ quốc tế (Demo)",
-};
-
-const statusLabel = {
-  PAID: "Đã thanh toán",
-  PENDING: "Đang chờ thanh toán",
-  CANCELLED: "Đã hủy",
-};
-
-const formatCurrency = (amount = 0) =>
-  `${Number(amount || 0).toLocaleString("vi-VN")}đ`;
-
-const formatDateTime = (value) => {
-  if (!value) return "Chưa cập nhật";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Chưa cập nhật";
-
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-};
-
-const getShowtimeParts = (ticket) => {
+const getShowtimeParts = (ticket, locale, updatingLabel) => {
   const { showtime } = ticket;
   if (!showtime?.startTime) {
-    return { dateLabel: "Chưa cập nhật", timeLabel: "" };
+    return { dateLabel: updatingLabel, timeLabel: "" };
   }
 
   const start = new Date(showtime.startTime);
   const end = showtime.endTime ? new Date(showtime.endTime) : null;
 
   if (Number.isNaN(start.getTime())) {
-    return { dateLabel: "Chưa cập nhật", timeLabel: "" };
+    return { dateLabel: updatingLabel, timeLabel: "" };
   }
 
-  const dateLabel = start.toLocaleDateString("vi-VN", {
+  const dateLabel = start.toLocaleDateString(locale, {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
-  const startLabel = start.toLocaleTimeString("vi-VN", {
+  const startLabel = start.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
   const endLabel =
     end && !Number.isNaN(end.getTime())
-      ? end.toLocaleTimeString("vi-VN", {
+      ? end.toLocaleTimeString(locale, {
           hour: "2-digit",
           minute: "2-digit",
         })
@@ -70,11 +40,6 @@ const getShowtimeParts = (ticket) => {
     dateLabel,
     timeLabel: `${startLabel}${endLabel ? ` - ${endLabel}` : ""}`,
   };
-};
-
-const formatShowtime = (ticket) => {
-  const { dateLabel, timeLabel } = getShowtimeParts(ticket);
-  return timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
 };
 
 const getSeatsList = (ticket) => {
@@ -89,10 +54,19 @@ const getSeatsList = (ticket) => {
 function Tickets() {
   const navigate = useNavigate();
   const { token, loading: authLoading } = useAuth();
+  const {
+    t,
+    locale,
+    formatCurrency,
+    formatDateTime,
+    translateStatus,
+    translatePaymentMethod,
+    localizeError,
+  } = useLanguage();
   const authToken = token || getStoredAuthToken();
   const [tickets, setTickets] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorKeyOrMsg, setErrorKeyOrMsg] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
 
   useEffect(() => {
@@ -101,7 +75,7 @@ function Tickets() {
     if (!authToken) {
       setTickets([]);
       setIsLoading(false);
-      setError("");
+      setErrorKeyOrMsg("");
       setAuthRequired(true);
       return undefined;
     }
@@ -111,7 +85,7 @@ function Tickets() {
 
     const fetchTickets = async () => {
       setIsLoading(true);
-      setError("");
+      setErrorKeyOrMsg("");
 
       try {
         const data = await getMyBookings(authToken);
@@ -120,12 +94,13 @@ function Tickets() {
         }
       } catch (err) {
         if (!ignore) {
-          const message =
-            err.status === 401 || err.code === "AUTH_REQUIRED"
-              ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
-              : err.message || "Không thể tải danh sách vé của bạn.";
-          setError(message);
-          setAuthRequired(err.status === 401 || err.code === "AUTH_REQUIRED");
+          const isUnauth = err.status === 401 || err.code === "AUTH_REQUIRED";
+          setErrorKeyOrMsg(
+            isUnauth
+              ? "SESSION_EXPIRED"
+              : err.message || "LOAD_ERROR",
+          );
+          setAuthRequired(isUnauth);
           setTickets([]);
         }
       } finally {
@@ -140,8 +115,30 @@ function Tickets() {
     };
   }, [authLoading, authToken]);
 
+  const resolvedError =
+    errorKeyOrMsg === "SESSION_EXPIRED"
+      ? t("tickets.sessionExpired")
+      : errorKeyOrMsg === "LOAD_ERROR"
+      ? t("tickets.loadError")
+      : errorKeyOrMsg
+      ? localizeError(errorKeyOrMsg, "tickets.loadError")
+      : "";
+
+  const formatShowtime = (ticket) => {
+    const { dateLabel, timeLabel } = getShowtimeParts(
+      ticket,
+      locale,
+      t("common.updating"),
+    );
+    return timeLabel ? `${dateLabel}, ${timeLabel}` : dateLabel;
+  };
+
   const openTicketDetail = (ticket) => {
-    const { dateLabel, timeLabel } = getShowtimeParts(ticket);
+    const { dateLabel, timeLabel } = getShowtimeParts(
+      ticket,
+      locale,
+      t("common.updating"),
+    );
 
     navigate("/my-ticket-detail", {
       state: {
@@ -160,7 +157,7 @@ function Tickets() {
       <div className="mx-auto flex min-h-[60vh] max-w-5xl items-center justify-center px-6 pt-28 text-white">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-2 border-[#F6C453] border-t-transparent" />
-          <p className="text-sm text-white/70">Đang tải danh sách vé đã đặt…</p>
+          <p className="text-sm text-white/70">{t("tickets.loading")}</p>
         </div>
       </div>
     );
@@ -174,20 +171,20 @@ function Tickets() {
             <Ticket className="h-7 w-7" />
           </div>
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-            Quản lý đặt vé
+            {t("tickets.kicker")}
           </p>
           <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
-            Vui lòng đăng nhập để xem vé
+            {t("tickets.loginTitle")}
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm text-white/65">
-            {error || "Đăng nhập vào tài khoản TicketFlix để tra cứu lịch sử đặt vé và mã QR check-in tại rạp."}
+            {resolvedError || t("tickets.loginDesc")}
           </p>
           <button
             type="button"
             onClick={() => navigate("/account")}
             className="mt-6 rounded-xl bg-[#F6C453] px-6 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
           >
-            Đăng nhập / Đăng ký
+            {t("header.authButton")}
           </button>
         </div>
       </div>
@@ -198,40 +195,41 @@ function Tickets() {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-24 text-white sm:px-6">
       <header className="mb-8 rounded-3xl border border-[#2B3444] bg-[#171D29] p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-          Quản lý đặt vé
+          {t("tickets.kicker")}
         </p>
-        <h1 className="mt-2 text-2xl font-bold sm:text-4xl">Vé của tôi</h1>
-        <p className="mt-2 text-sm text-white/65">
-          Danh sách vé điện tử đã đặt kèm mã QR check-in tại quầy vé.
-        </p>
+        <h1 className="mt-2 text-2xl font-bold sm:text-4xl">
+          {t("tickets.pageTitle")}
+        </h1>
+        <p className="mt-2 text-sm text-white/65">{t("tickets.pageSubtitle")}</p>
       </header>
 
-      {error ? (
+      {resolvedError ? (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center text-sm text-red-100">
-          {error}
+          {resolvedError}
         </div>
       ) : tickets.length === 0 ? (
         <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-10 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] text-[#F6C453] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <Ticket className="h-7 w-7" />
           </div>
-          <h2 className="text-xl font-bold sm:text-2xl">Bạn chưa đặt vé nào</h2>
+          <h2 className="text-xl font-bold sm:text-2xl">
+            {t("tickets.emptyTitle")}
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-white/65">
-            Khi bạn hoàn tất đặt vé, mã vé điện tử và thông tin suất chiếu sẽ được lưu tại đây.
+            {t("tickets.emptyDesc")}
           </p>
           <button
             type="button"
             onClick={() => navigate("/movie?status=now")}
             className="mt-6 rounded-xl bg-[#F6C453] px-6 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
           >
-            Khám phá phim đang chiếu
+            {t("tickets.exploreNow")}
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {tickets.map((ticket) => {
-            const status =
-              statusLabel[ticket.status] || ticket.status || "Chưa cập nhật";
+            const status = translateStatus(ticket.status);
             const seatList = getSeatsList(ticket);
             const isPaid = ticket.status === "PAID";
 
@@ -245,10 +243,10 @@ function Tickets() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F6C453]">
-                          Mã vé: {ticket.orderCode || "TF-PENDING"}
+                          {t("tickets.ticketCodePrefix")} {ticket.orderCode || "TF-PENDING"}
                         </p>
                         <h2 className="mt-1.5 line-clamp-2 text-xl font-bold text-white">
-                          {ticket.movieTitle || "Chưa có tên phim"}
+                          {ticket.movieTitle || t("tickets.defaultMovieTitle")}
                         </h2>
                       </div>
                       <span
@@ -268,7 +266,7 @@ function Tickets() {
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F6C453]" />
                       <div>
                         <span className="font-semibold text-white">
-                          {ticket.cinemaName || "Rạp TicketFlix"}
+                          {ticket.cinemaName || t("tickets.defaultCinema")}
                         </span>
                         {ticket.roomName ? ` · ${ticket.roomName}` : ""}
                       </div>
@@ -280,7 +278,9 @@ function Tickets() {
                     </div>
 
                     <div className="pt-1">
-                      <p className="mb-1.5 text-xs text-white/55">Ghế đã đặt</p>
+                      <p className="mb-1.5 text-xs text-white/55">
+                        {t("tickets.bookedSeats")}
+                      </p>
                       <div className="flex flex-wrap gap-1.5">
                         {seatList.length > 0 ? (
                           seatList.map((seatCode) => (
@@ -292,29 +292,35 @@ function Tickets() {
                             </span>
                           ))
                         ) : (
-                          <span className="text-xs text-white/50">Chưa có</span>
+                          <span className="text-xs text-white/50">
+                            {t("common.none")}
+                          </span>
                         )}
                       </div>
                     </div>
 
                     <TicketRow
-                      label="Phương thức"
-                      value={
-                        paymentMethodLabel[ticket.paymentMethod] ||
-                        ticket.paymentMethod ||
-                        "VietQR"
-                      }
+                      label={t("tickets.methodLabel")}
+                      value={translatePaymentMethod(ticket.paymentMethod || "vietqr")}
                     />
                     <TicketRow
-                      label="Thời gian đặt"
-                      value={formatDateTime(ticket.createdAt)}
+                      label={t("tickets.bookedAt")}
+                      value={formatDateTime(ticket.createdAt, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      })}
                     />
                   </div>
                 </div>
 
                 <div className="border-t border-[#2B3444] bg-[#0D1017]/40 p-5">
                   <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm text-white/60">Tổng thanh toán</span>
+                    <span className="text-sm text-white/60">
+                      {t("tickets.totalPayment")}
+                    </span>
                     <span className="text-xl font-bold text-[#F6C453]">
                       {formatCurrency(ticket.totalAmount || ticket.totalPrice)}
                     </span>
@@ -326,7 +332,7 @@ function Tickets() {
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F6C453] px-5 py-2.5 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
                   >
                     <QrCode className="h-4 w-4" />
-                    <span>Xem mã QR & Chi tiết vé</span>
+                    <span>{t("tickets.viewQrBtn")}</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>

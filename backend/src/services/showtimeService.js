@@ -60,7 +60,11 @@ const DEFAULT_BASE_PRICE = 90000;
 const DEFAULT_CINEMAS = [
   { name: "TicketFlix Cinema Hà Nội", address: "123 Đường Nguyễn Huệ, Hà Nội" },
 ];
+const CINEMA_ROOMS_CACHE_TTL_MS = 5 * 60 * 1000;
+const TMDB_FETCH_TIMEOUT_MS = 4000;
 const inFlightGenerations = new Map();
+let cinemaRoomsCache = null;
+let cinemaRoomsInFlight = null;
 
 function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * 60 * 1000);
@@ -189,15 +193,21 @@ async function fetchTmdbMovie(tmdbId) {
   const apiKey = process.env.TMDB_API_KEY || process.env.VITE_API_KEY;
   if (!apiKey || typeof fetch !== "function") return null;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), TMDB_FETCH_TIMEOUT_MS);
+
   try {
     const res = await fetch(
       `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${apiKey}&language=vi-VN`,
+      { signal: controller.signal },
     );
     if (!res.ok) return null;
     return await res.json();
   } catch (error) {
     console.warn("Cannot sync TMDB movie for showtimes:", error.message);
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -286,182 +296,167 @@ async function ensureDemoMovies() {
 }
 
 export async function ensureCinemaRooms() {
-  const roomLayouts = getRoomLayouts();
-  const defaultLayout = roomLayouts[0] || null;
-  let defaultTemplate = await SeatTemplate.findOne({
-    name: "DEFAULT_TEMPLATE",
-  });
-  if (!defaultTemplate) {
-    defaultTemplate = await SeatTemplate.create(
-      buildDefaultSeatTemplate(defaultLayout),
-    );
+  const now = Date.now();
+  if (
+    cinemaRoomsCache &&
+    cinemaRoomsCache.expiresAt > now &&
+    cinemaRoomsCache.value?.cinemas?.length > 0
+  ) {
+    return cinemaRoomsCache.value;
   }
 
-  let cinemas = await Cinema.find({}).sort({ createdAt: 1 });
-  if (cinemas.length === 0) {
-    cinemas = await Cinema.insertMany(DEFAULT_CINEMAS);
+  if (cinemaRoomsInFlight) {
+    return cinemaRoomsInFlight;
   }
 
-  const templatesByRoomName = new Map();
-
-  for (const layout of roomLayouts) {
-    const templateName = `${layout.screenId}_TEMPLATE`;
-    let template = await SeatTemplate.findOne({ name: templateName });
-
-    if (!template) {
-      template = await SeatTemplate.create(
-        buildSeatTemplateFromLayout(layout, templateName),
+  cinemaRoomsInFlight = (async () => {
+    const roomLayouts = getRoomLayouts();
+    const defaultLayout = roomLayouts[0] || null;
+    let defaultTemplate = await SeatTemplate.findOne({
+      name: "DEFAULT_TEMPLATE",
+    });
+    if (!defaultTemplate) {
+      defaultTemplate = await SeatTemplate.create(
+        buildDefaultSeatTemplate(defaultLayout),
       );
     }
 
-    templatesByRoomName.set(layout.roomName, template);
-  }
+    let cinemas = await Cinema.find({}).sort({ createdAt: 1 });
+    if (cinemas.length === 0) {
+      cinemas = await Cinema.insertMany(DEFAULT_CINEMAS);
+    }
 
-  const roomsByCinema = new Map();
-
-  for (const cinema of cinemas) {
-    let rooms = await Room.find({ cinemaId: cinema._id }).sort({ name: 1 });
+    const templatesByRoomName = new Map();
 
     for (const layout of roomLayouts) {
-      const template =
-        templatesByRoomName.get(layout.roomName) || defaultTemplate;
-      const existingRoom = rooms.find((room) => room.name === layout.roomName);
+      const templateName = `${layout.screenId}_TEMPLATE`;
+      let template = await SeatTemplate.findOne({ name: templateName });
 
-      if (!existingRoom) {
-        const room = await Room.create({
-          cinemaId: cinema._id,
-          name: layout.roomName,
-          seatTemplateId: template._id,
-        });
-        rooms.push(room);
-        continue;
+      if (!template) {
+        template = await SeatTemplate.create(
+          buildSeatTemplateFromLayout(layout, templateName),
+        );
       }
 
-      if (String(existingRoom.seatTemplateId) !== String(template._id)) {
-        existingRoom.seatTemplateId = template._id;
-        await existingRoom.save();
-      }
+      templatesByRoomName.set(layout.roomName, template);
     }
 
-    rooms = await Room.find({ cinemaId: cinema._id }).sort({ name: 1 });
-    roomsByCinema.set(String(cinema._id), rooms);
-  }
+    const roomsByCinema = new Map();
+    let totalRooms = 0;
 
-  return { cinemas, roomsByCinema, template: defaultTemplate };
-}
+    for (const cinema of cinemas) {
+      let rooms = await Room.find({ cinemaId: cinema._id }).sort({ name: 1 });
 
-async function isRoomAvailable(roomId, startTime, endTime, plannedShowtimes) {
-  const blockedStart = addMinutes(startTime, -BUFFER_MINUTES);
-  const blockedEnd = addMinutes(endTime, BUFFER_MINUTES);
-  const roomKey = String(roomId);
+      for (const layout of roomLayouts) {
+        const template =
+          templatesByRoomName.get(layout.roomName) || defaultTemplate;
+        const existingRoom = rooms.find((room) => room.name === layout.roomName);
 
-  const plannedOverlap = plannedShowtimes.some((showtime) => {
-    if (String(showtime.roomId) !== roomKey) return false;
-    return showtime.startTime < blockedEnd && showtime.endTime > blockedStart;
-  });
+        if (!existingRoom) {
+          const room = await Room.create({
+            cinemaId: cinema._id,
+            name: layout.roomName,
+            seatTemplateId: template._id,
+          });
+          rooms.push(room);
+          continue;
+        }
 
-  if (plannedOverlap) return false;
+        if (String(existingRoom.seatTemplateId) !== String(template._id)) {
+          existingRoom.seatTemplateId = template._id;
+          await existingRoom.save();
+        }
+      }
 
-  const existingOverlap = await Showtime.exists({
-    roomId,
-    startTime: { $lt: blockedEnd },
-    endTime: { $gt: blockedStart },
-    status: { $ne: "CANCELLED" },
-  });
+      rooms = await Room.find({ cinemaId: cinema._id }).sort({ name: 1 });
+      totalRooms += rooms.length;
+      roomsByCinema.set(String(cinema._id), rooms);
+    }
 
-  return !existingOverlap;
-}
+    const result = { cinemas, roomsByCinema, template: defaultTemplate };
+    if (cinemas.length > 0 && totalRooms > 0) {
+      cinemaRoomsCache = {
+        value: result,
+        expiresAt: Date.now() + CINEMA_ROOMS_CACHE_TTL_MS,
+      };
+    }
 
-async function createShowtimeRecord({
-  movie,
-  cinema,
-  room,
-  dateKey,
-  startTime,
-  durationMinutes,
-  plannedShowtimes,
-}) {
-  const endTime = addMinutes(startTime, durationMinutes);
-
-  const existingSameMovie = await Showtime.exists({
-    movieId: movie._id,
-    roomId: room._id,
-    startTime,
-  });
-  if (existingSameMovie) return { created: false, skipped: true };
+    return result;
+  })();
 
   try {
-    const showtime = await Showtime.create({
-      movieId: movie._id,
-      cinemaId: cinema._id,
-      roomId: room._id,
-      date: dateKey,
-      startTime,
-      durationMinutes,
-      endTime,
-      basePrice: DEFAULT_BASE_PRICE,
-      price: DEFAULT_BASE_PRICE,
-      status: "ACTIVE",
-    });
-
-    plannedShowtimes.push({
-      roomId: room._id,
-      startTime,
-      endTime,
-    });
-
-    return { created: true, skipped: false, showtime };
-  } catch (error) {
-    if (error?.code === 11000) {
-      return { created: false, skipped: true };
-    }
-    throw error;
+    return await cinemaRoomsInFlight;
+  } finally {
+    cinemaRoomsInFlight = null;
   }
 }
 
-async function tryCreateShowtime({
-  movie,
-  cinema,
-  rooms,
+function hasBufferedIntervalOverlap(intervals, startMs, endMs) {
+  const blockedStartMs = startMs - BUFFER_MINUTES * 60 * 1000;
+  const blockedEndMs = endMs + BUFFER_MINUTES * 60 * 1000;
+
+  return intervals.some(
+    (interval) =>
+      interval.startMs < blockedEndMs && interval.endMs > blockedStartMs,
+  );
+}
+
+function recordScheduledShowtime({
+  movieIdStr,
+  cinemaId,
+  roomId,
   dateKey,
   slot,
-  plannedShowtimes,
+  startTime,
+  endTime,
   durationMinutes,
+  roomIntervalsByRoomId,
+  roomStartKeySet,
+  movieDateSlotsMap,
+  docsToInsert,
 }) {
-  const startTime = buildDateAtSlot(dateKey, slot);
-  const endTime = addMinutes(startTime, durationMinutes);
+  const roomIdStr = String(roomId);
+  const startMs = startTime.getTime();
+  const endMs = endTime.getTime();
 
-  for (const room of rooms) {
-    const available = await isRoomAvailable(
-      room._id,
-      startTime,
-      endTime,
-      plannedShowtimes,
-    );
-    if (!available) continue;
+  roomStartKeySet.add(`${roomIdStr}:${startMs}`);
 
-    return createShowtimeRecord({
-      movie,
-      cinema,
-      room,
-      dateKey,
-      startTime,
-      durationMinutes,
-      plannedShowtimes,
-    });
+  if (!roomIntervalsByRoomId.has(roomIdStr)) {
+    roomIntervalsByRoomId.set(roomIdStr, []);
   }
+  roomIntervalsByRoomId.get(roomIdStr).push({ startMs, endMs });
 
-  return { created: false, skipped: true };
+  const movieDateKey = `${movieIdStr}:${dateKey}`;
+  if (!movieDateSlotsMap.has(movieDateKey)) {
+    movieDateSlotsMap.set(movieDateKey, new Set());
+  }
+  movieDateSlotsMap.get(movieDateKey).add(slot);
+
+  docsToInsert.push({
+    movieId: movieIdStr,
+    cinemaId,
+    roomId,
+    date: dateKey,
+    startTime,
+    durationMinutes,
+    endTime,
+    basePrice: DEFAULT_BASE_PRICE,
+    price: DEFAULT_BASE_PRICE,
+    status: "ACTIVE",
+  });
 }
 
-async function tryCreateDemoFallbackShowtime({
+function scheduleDemoFallbackSlotInMemory({
   movie,
   dateKey,
   cinemas,
   roomsByCinema,
   usedSlots,
-  plannedShowtimes,
+  roomIntervalsByRoomId,
+  roomStartKeySet,
+  movieDateSlotsMap,
   durationMinutes,
+  docsToInsert,
 }) {
   const allRooms = [];
   for (const cinema of cinemas) {
@@ -470,7 +465,7 @@ async function tryCreateDemoFallbackShowtime({
       allRooms.push({ cinema, room });
     }
   }
-  if (allRooms.length === 0) return { created: false, skipped: true };
+  if (allRooms.length === 0) return { created: false };
 
   const fallbackSlots = shuffleWithSeed(
     [...START_SLOTS, ...DEMO_FALLBACK_SLOTS],
@@ -489,31 +484,33 @@ async function tryCreateDemoFallbackShowtime({
       if (usedSlots.has(slot)) continue;
 
       const startTime = buildDateAtSlot(dateKey, slot);
+      const startMs = startTime.getTime();
+      const endTime = addMinutes(startTime, durationMinutes);
 
       for (const { cinema, room } of shuffledRooms) {
-        const keyTaken = await Showtime.exists({
-          roomId: room._id,
-          startTime,
-        });
-        if (keyTaken) continue;
+        const key = `${String(room._id)}:${startMs}`;
+        if (roomStartKeySet.has(key)) continue;
 
-        const res = await createShowtimeRecord({
-          movie,
-          cinema,
-          room,
+        recordScheduledShowtime({
+          movieIdStr: String(movie._id),
+          cinemaId: cinema._id,
+          roomId: room._id,
           dateKey,
+          slot,
           startTime,
+          endTime,
           durationMinutes,
-          plannedShowtimes,
+          roomIntervalsByRoomId,
+          roomStartKeySet,
+          movieDateSlotsMap,
+          docsToInsert,
         });
-        if (res.created) {
-          return { ...res, slot };
-        }
+        return { created: true, slot };
       }
     }
   }
 
-  return { created: false, skipped: true };
+  return { created: false };
 }
 
 function buildShowtimeCandidates({ cinemas, roomsByCinema, dateKey, movie }) {
@@ -566,26 +563,61 @@ export async function generateShowtimes({
     movies = await ensureDemoMovies();
   }
 
-  let created = 0;
+  if (movies.length === 0 || dateKeys.length === 0) {
+    return {
+      created: 0,
+      skipped: 0,
+      days: dateKeys.length,
+      movies,
+      cinemas,
+    };
+  }
+
+  const existingAll = await Showtime.find({
+    date: { $in: dateKeys },
+  })
+    .select("movieId roomId date startTime endTime status")
+    .lean();
+
+  const roomIntervalsByRoomId = new Map();
+  const roomStartKeySet = new Set();
+  const movieDateSlotsMap = new Map();
+
+  for (const st of existingAll) {
+    const roomIdStr = String(st.roomId);
+    const startMs = new Date(st.startTime).getTime();
+    const endMs = new Date(st.endTime).getTime();
+
+    roomStartKeySet.add(`${roomIdStr}:${startMs}`);
+
+    if (st.status !== "CANCELLED") {
+      if (!roomIntervalsByRoomId.has(roomIdStr)) {
+        roomIntervalsByRoomId.set(roomIdStr, []);
+      }
+      roomIntervalsByRoomId.get(roomIdStr).push({ startMs, endMs });
+    }
+
+    if (st.status !== "CANCELLED" && st.status !== "INACTIVE") {
+      const movieDateKey = `${String(st.movieId)}:${st.date}`;
+      if (!movieDateSlotsMap.has(movieDateKey)) {
+        movieDateSlotsMap.set(movieDateKey, new Set());
+      }
+      movieDateSlotsMap
+        .get(movieDateKey)
+        .add(formatTimeLabel(new Date(st.startTime)));
+    }
+  }
+
+  const docsToInsert = [];
   let skipped = 0;
-  const plannedShowtimes = [];
 
   for (const dateKey of dateKeys) {
     for (let movieIndex = 0; movieIndex < movies.length; movieIndex++) {
       const movie = movies[movieIndex];
+      const movieIdStr = String(movie._id);
       const movieDuration = getMovieDuration(movie, durationMinutes);
-      const existingShowtimes = await Showtime.find({
-        movieId: movie._id,
-        date: dateKey,
-        status: { $nin: ["CANCELLED", "INACTIVE"] },
-      })
-        .select("startTime")
-        .lean();
-      const usedSlots = new Set(
-        existingShowtimes.map((showtime) =>
-          formatTimeLabel(new Date(showtime.startTime)),
-        ),
-      );
+      const movieDateKey = `${movieIdStr}:${dateKey}`;
+      const usedSlots = new Set(movieDateSlotsMap.get(movieDateKey) || []);
       let createdForMovieDate = Math.min(
         usedSlots.size,
         MAX_SHOWTIMES_PER_MOVIE_DATE,
@@ -607,40 +639,87 @@ export async function generateShowtimes({
         if (createdForMovieDate >= TARGET_SHOWTIMES_PER_MOVIE_DATE) break;
         if (usedSlots.has(candidate.slot)) continue;
 
-        const result = await tryCreateShowtime({
-          movie,
-          cinema: candidate.cinema,
-          rooms: candidate.rooms,
-          dateKey,
-          slot: candidate.slot,
-          plannedShowtimes,
-          durationMinutes: movieDuration,
-        });
+        const startTime = buildDateAtSlot(dateKey, candidate.slot);
+        const startMs = startTime.getTime();
+        const endTime = addMinutes(startTime, movieDuration);
+        const endMs = endTime.getTime();
 
-        if (result.created) {
-          created += 1;
+        let scheduled = false;
+        for (const room of candidate.rooms) {
+          const roomIdStr = String(room._id);
+          if (roomStartKeySet.has(`${roomIdStr}:${startMs}`)) continue;
+          const intervals = roomIntervalsByRoomId.get(roomIdStr) || [];
+          if (hasBufferedIntervalOverlap(intervals, startMs, endMs)) continue;
+
+          recordScheduledShowtime({
+            movieIdStr,
+            cinemaId: candidate.cinema._id,
+            roomId: room._id,
+            dateKey,
+            slot: candidate.slot,
+            startTime,
+            endTime,
+            durationMinutes: movieDuration,
+            roomIntervalsByRoomId,
+            roomStartKeySet,
+            movieDateSlotsMap,
+            docsToInsert,
+          });
           createdForMovieDate += 1;
           usedSlots.add(candidate.slot);
+          scheduled = true;
+          break;
         }
-        if (result.skipped) skipped += 1;
+
+        if (!scheduled) skipped += 1;
       }
 
       // Pass 2: guarantee every movie has at least MIN_DEMO_SHOWTIMES_PER_DATE demo showtimes
       // per day even when strict 140-minute room windows across existing movies are already full.
       while (createdForMovieDate < MIN_DEMO_SHOWTIMES_PER_DATE) {
-        const fallback = await tryCreateDemoFallbackShowtime({
+        const fallback = scheduleDemoFallbackSlotInMemory({
           movie,
           dateKey,
           cinemas,
           roomsByCinema,
           usedSlots,
-          plannedShowtimes,
+          roomIntervalsByRoomId,
+          roomStartKeySet,
+          movieDateSlotsMap,
           durationMinutes: movieDuration,
+          docsToInsert,
         });
         if (!fallback.created) break;
-        created += 1;
         createdForMovieDate += 1;
         usedSlots.add(fallback.slot);
+      }
+    }
+  }
+
+  let created = 0;
+  if (docsToInsert.length > 0) {
+    try {
+      const inserted = await Showtime.insertMany(docsToInsert, {
+        ordered: false,
+      });
+      created = Array.isArray(inserted) ? inserted.length : docsToInsert.length;
+    } catch (error) {
+      const writeErrors = Array.isArray(error?.writeErrors)
+        ? error.writeErrors
+        : [];
+      const allDuplicateKeys =
+        error?.code === 11000 ||
+        (writeErrors.length > 0 &&
+          writeErrors.every((err) => err?.code === 11000));
+      if (!allDuplicateKeys) {
+        throw error;
+      }
+      if (typeof error?.result?.insertedCount === "number") {
+        created = error.result.insertedCount;
+      } else if (Array.isArray(error?.insertedDocs)) {
+        created = error.insertedDocs.length;
+      } else {
+        created = Math.max(0, docsToInsert.length - writeErrors.length);
       }
     }
   }

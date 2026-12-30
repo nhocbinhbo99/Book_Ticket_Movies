@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, QrCode, Ticket } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function MyTicketDetail() {
   const { state } = useLocation();
   const navigate = useNavigate();
+  const {
+    t,
+    formatCurrency,
+    translateSeatType,
+    translatePaymentMethod,
+  } = useLanguage();
 
   const ticket = state || {};
 
@@ -28,7 +35,7 @@ export default function MyTicketDetail() {
 
   const [qrCode, setQrCode] = useState(ticketQrDataUrl || null);
   const [qrLoading, setQrLoading] = useState(!ticketQrDataUrl);
-  const [qrError, setQrError] = useState("");
+  const [qrError, setQrError] = useState(false);
 
   useEffect(() => {
     if (ticketQrDataUrl) {
@@ -61,10 +68,10 @@ export default function MyTicketDetail() {
         if (res.ok && data.qr) {
           setQrCode(data.qr);
         } else {
-          setQrError("Không thể tải mã QR");
+          setQrError(true);
         }
       } catch {
-        setQrError("Không thể tải mã QR");
+        setQrError(true);
       } finally {
         setQrLoading(false);
       }
@@ -72,13 +79,6 @@ export default function MyTicketDetail() {
 
     fetchQR();
   }, [orderCode, ticketQrDataUrl]);
-
-  const paymentMethodLabel = {
-    vietqr: "VietQR (Chuyển khoản 24/7)",
-    momo: "MoMo",
-    zalopay: "Ví điện tử (Demo)",
-    visa: "Thẻ quốc tế (Demo)",
-  };
 
   const displaySeatDetails =
     seatDetails.length > 0
@@ -91,16 +91,18 @@ export default function MyTicketDetail() {
         <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center">
           <div className="w-full rounded-3xl border border-[#2B3444] bg-[#171D29] p-8 text-center">
             <Ticket className="mx-auto mb-3 h-10 w-10 text-[#F6C453]" />
-            <h1 className="text-2xl font-bold sm:text-3xl">Không có dữ liệu vé</h1>
+            <h1 className="text-2xl font-bold sm:text-3xl">
+              {t("ticketDetail.noDataTitle")}
+            </h1>
             <p className="mt-2 text-sm text-white/65">
-              Vui lòng chọn một vé từ danh sách Vé của tôi để xem chi tiết.
+              {t("ticketDetail.noDataDesc")}
             </p>
             <button
               type="button"
               onClick={() => navigate("/ticket")}
               className="mt-6 rounded-xl bg-[#F6C453] px-6 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
             >
-              Tới Vé của tôi
+              {t("ticketDetail.goToTickets")}
             </button>
           </div>
         </div>
@@ -115,10 +117,10 @@ export default function MyTicketDetail() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-              Vé điện tử TicketFlix
+              {t("ticketDetail.kicker")}
             </p>
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
-              Chi tiết vé đã đặt
+              {t("ticketDetail.pageTitle")}
             </h1>
           </div>
           <button
@@ -127,7 +129,7 @@ export default function MyTicketDetail() {
             className="inline-flex items-center gap-2 rounded-xl border border-[#2B3444] bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Danh sách vé</span>
+            <span>{t("ticketDetail.backToList")}</span>
           </button>
         </div>
 
@@ -136,7 +138,7 @@ export default function MyTicketDetail() {
           <div className="space-y-6 lg:col-span-2">
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
               <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-                Thông tin suất chiếu
+                {t("ticketDetail.showtimeInfo")}
               </p>
 
               <div className="flex flex-col gap-6 md:flex-row">
@@ -156,18 +158,31 @@ export default function MyTicketDetail() {
                   </h2>
 
                   <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
-                    <InfoCard label="Rạp chiếu" value={cinemaName} />
-                    <InfoCard label="Phòng chiếu" value={roomName} />
-                    <InfoCard label="Ngày chiếu" value={showtimeDate} />
                     <InfoCard
-                      label="Suất chiếu"
+                      label={t("ticketDetail.cinema")}
+                      value={cinemaName}
+                      fallback={t("common.updating")}
+                    />
+                    <InfoCard
+                      label={t("ticketDetail.room")}
+                      value={roomName}
+                      fallback={t("common.updating")}
+                    />
+                    <InfoCard
+                      label={t("ticketDetail.date")}
+                      value={showtimeDate}
+                      fallback={t("common.updating")}
+                    />
+                    <InfoCard
+                      label={t("ticketDetail.showtime")}
                       value={showtimeTime || showtime}
+                      fallback={t("common.updating")}
                     />
                   </div>
 
                   <div className="mt-5 rounded-2xl border border-[#2B3444] bg-[#0D1017]/60 p-4">
                     <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-white/60">
-                      Ghế đã đặt
+                      {t("ticketDetail.bookedSeats")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {displaySeatDetails.map((seat) => (
@@ -176,7 +191,7 @@ export default function MyTicketDetail() {
                           className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold tabular-nums text-white"
                         >
                           {seat.seatCode}
-                          {seat.seatType ? ` · ${seat.seatType}` : ""}
+                          {seat.seatType ? ` · ${translateSeatType(seat.seatType)}` : ""}
                         </span>
                       ))}
                     </div>
@@ -188,24 +203,24 @@ export default function MyTicketDetail() {
             {/* QR E-Ticket Card */}
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
               <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-                Mã QR check-in tại rạp
+                {t("ticketDetail.qrSectionTitle")}
               </p>
 
               <div className="rounded-2xl border border-dashed border-[#F6C453]/40 bg-[#0D1017] p-6">
                 <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
                   <div className="text-center sm:text-left">
-                    <p className="text-xs text-white/55">Mã đơn đặt vé</p>
+                    <p className="text-xs text-white/55">{t("ticketDetail.orderCode")}</p>
                     <p className="mt-1 text-2xl font-bold tracking-wide text-[#F6C453]">
                       {orderCode || "TF-VERIFIED"}
                     </p>
 
                     <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3.5 py-1 text-xs font-semibold text-emerald-300">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Đã thanh toán & Xác thực</span>
+                      <span>{t("ticketDetail.verifiedBadge")}</span>
                     </div>
 
                     <p className="mt-3 max-w-xs text-xs leading-5 text-white/60">
-                      Đưa mã QR này cho nhân viên soát vé tại quầy hoặc cổng vào phòng chiếu.
+                      {t("ticketDetail.qrInstruction")}
                     </p>
                   </div>
 
@@ -215,12 +230,14 @@ export default function MyTicketDetail() {
                     ) : qrError || !qrCode ? (
                       <div className="text-center text-xs text-gray-600">
                         <QrCode className="mx-auto mb-1 h-8 w-8 text-gray-400" />
-                        <span>Mã vé: {orderCode}</span>
+                        <span>
+                          {t("ticketDetail.ticketCodeFallback", { code: orderCode })}
+                        </span>
                       </div>
                     ) : (
                       <img
                         src={qrCode}
-                        alt={`Mã QR vé ${orderCode}`}
+                        alt={t("ticketDetail.qrAlt", { code: orderCode })}
                         className="h-full w-full object-contain"
                       />
                     )}
@@ -234,62 +251,67 @@ export default function MyTicketDetail() {
           <div className="space-y-6">
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
               <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-                Tóm tắt giao dịch
+                {t("ticketDetail.txSummary")}
               </p>
 
               <div className="space-y-3.5 text-sm">
-                <SummaryRow label="Tên phim" value={movieTitle} />
-                <SummaryRow label="Rạp" value={cinemaName || "Chưa có"} />
-                <SummaryRow label="Phòng" value={roomName || screenId || "Chưa có"} />
+                <SummaryRow label={t("ticketDetail.movieName")} value={movieTitle} />
                 <SummaryRow
-                  label="Ngày chiếu"
-                  value={showtimeDate || "Chưa có"}
+                  label={t("payment.cinema")}
+                  value={cinemaName || t("common.none")}
                 />
                 <SummaryRow
-                  label="Suất chiếu"
-                  value={showtimeTime || showtime || "Chưa có"}
+                  label={t("payment.room")}
+                  value={roomName || screenId || t("common.none")}
                 />
                 <SummaryRow
-                  label="Ghế"
-                  value={selectedSeats.join(", ") || "Chưa có"}
+                  label={t("ticketDetail.date")}
+                  value={showtimeDate || t("common.none")}
                 />
                 <SummaryRow
-                  label="Số lượng"
-                  value={`${selectedSeats.length} ghế`}
+                  label={t("ticketDetail.showtime")}
+                  value={showtimeTime || showtime || t("common.none")}
                 />
                 <SummaryRow
-                  label="Phương thức"
-                  value={
-                    paymentMethodLabel[paymentMethod] ||
-                    paymentMethod ||
-                    "VietQR"
-                  }
+                  label={t("payment.seatsLabel")}
+                  value={selectedSeats.join(", ") || t("common.none")}
                 />
-                <SummaryRow label="Mã đơn" value={orderCode || showtimeId || "Chưa có"} />
+                <SummaryRow
+                  label={t("ticketDetail.quantity")}
+                  value={t("common.seatsCount", { count: selectedSeats.length })}
+                />
+                <SummaryRow
+                  label={t("tickets.methodLabel")}
+                  value={translatePaymentMethod(paymentMethod || "vietqr")}
+                />
+                <SummaryRow
+                  label={t("ticketDetail.orderIdLabel")}
+                  value={orderCode || showtimeId || t("common.none")}
+                />
               </div>
 
               <div className="my-5 border-t border-[#2B3444]" />
 
               <div className="flex items-center justify-between">
                 <span className="text-base font-semibold text-white/75">
-                  Tổng thanh toán
+                  {t("tickets.totalPayment")}
                 </span>
                 <span className="text-2xl font-bold text-[#F6C453]">
-                  {Number(totalPrice || 0).toLocaleString("vi-VN")}đ
+                  {formatCurrency(totalPrice)}
                 </span>
               </div>
             </div>
 
             <div className="rounded-3xl border border-[#2B3444] bg-[#171D29] p-6">
               <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#F6C453]">
-                Lưu ý khi tới rạp
+                {t("ticketDetail.notesTitle")}
               </p>
 
               <ul className="space-y-2.5 text-xs leading-5 text-white/70 sm:text-sm">
-                <li>• Vui lòng có mặt trước giờ chiếu ít nhất 15 phút.</li>
-                <li>• Vé điện tử chỉ hợp lệ cho đúng suất chiếu và vị trí ghế đã đặt.</li>
+                <li>• {t("ticketDetail.note1")}</li>
+                <li>• {t("ticketDetail.note2")}</li>
                 <li>
-                  • Mọi thắc mắc vui lòng liên hệ{" "}
+                  • {t("ticketDetail.note3Prefix")}{" "}
                   <a
                     href="mailto:congblade92@gmail.com"
                     className="text-[#F6C453] hover:underline"
@@ -306,7 +328,7 @@ export default function MyTicketDetail() {
                   onClick={() => navigate("/")}
                   className="rounded-xl bg-[#F6C453] px-5 py-3 text-sm font-semibold text-[#0D1017] transition hover:bg-[#f7cf6e]"
                 >
-                  Về trang chủ
+                  {t("payment.goHome")}
                 </button>
               </div>
             </div>
@@ -317,13 +339,11 @@ export default function MyTicketDetail() {
   );
 }
 
-function InfoCard({ label, value }) {
+function InfoCard({ label, value, fallback }) {
   return (
     <div className="rounded-2xl border border-[#2B3444] bg-[#0D1017]/60 p-3.5">
       <p className="text-xs text-white/55">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-white">
-        {value || "Đang cập nhật"}
-      </p>
+      <p className="mt-1 text-sm font-semibold text-white">{value || fallback}</p>
     </div>
   );
 }
